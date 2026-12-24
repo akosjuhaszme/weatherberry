@@ -2,7 +2,7 @@
 <qnx xmlns="http://www.qnx.com/schemas/application/1.0">
     <id>com.github.akosjuhaszme.weatherberry</id>
     <name>WeatherBerry</name>
-    <versionNumber>0.2.0</versionNumber>
+    <versionNumber>0.3.0</versionNumber>
     <buildId>1</buildId>
     <author>akosjuhaszme</author>
     <initialWindow>
@@ -19,5 +19,7 @@
     <asset path="assets">assets</asset>
     <permission system="true">run_native</permission>
     <permission>access_location_services</permission>
+    <!-- Wi-Fi scan results for a position indoors (beaconDB) -->
+    <permission>access_wifi_public</permission>
     <env var="LD_LIBRARY_PATH" value="app/native/lib:/usr/lib/qt4/lib"/>
 </qnx>

@@ -62,6 +62,10 @@ TabbedPane {
             source: "asset:///DailyPage.qml"
         },
         ComponentDefinition {
+            id: alertsPageDefinition
+            source: "asset:///AlertsPage.qml"
+        },
+        ComponentDefinition {
             id: settingsPageDefinition
             source: "asset:///SettingsPage.qml"
         },
@@ -133,6 +137,12 @@ TabbedPane {
                         onTriggered: app.push(dailyPageDefinition.createObject())
                     },
                     ActionItem {
+                        title: qsTr("Weather warnings")
+                        ActionBar.placement: ActionBarPlacement.InOverflow
+                        enabled: _alerts.available
+                        onTriggered: app.push(alertsPageDefinition.createObject())
+                    },
+                    ActionItem {
                         title: qsTr("Manage places")
                         imageSource: "asset:///images/ic_place.png"
                         ActionBar.placement: ActionBarPlacement.InOverflow
@@ -196,6 +206,34 @@ TabbedPane {
                             layout: StackLayout {
                                 orientation: LayoutOrientation.LeftToRight
                             }
+                        }
+
+                        // Official warnings (HungaroMet), only for places in Hungary
+                        Container {
+                            visible: _weather.hasPlace && _alerts.available && _alerts.level >= 0 && app.dayInfo("text") != ""
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            topMargin: ui.du(1)
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            leftPadding: ui.du(2)
+                            rightPadding: ui.du(2)
+                            background: Color.create(app.alertColor(_alerts.level))
+                            Label {
+                                text: _alerts.barText
+                                multiline: true
+                                textStyle.color: (_alerts.level == 1 || _alerts.level == 2) ? Color.Black : Color.White
+                                textStyle.fontWeight: FontWeight.Bold
+                            }
+                            Label {
+                                text: "HungaroMet Nonprofit Zrt.  ›"
+                                textStyle.color: (_alerts.level == 1 || _alerts.level == 2) ? Color.Black : Color.White
+                                textStyle.base: SystemDefaults.TextStyles.SmallText
+                            }
+                            gestureHandlers: [
+                                TapHandler {
+                                    onTapped: app.push(alertsPageDefinition.createObject())
+                                }
+                            ]
                         }
 
                         Label {
@@ -484,6 +522,11 @@ TabbedPane {
     }
 
     // ---- helpers ----
+
+    // HungaroMet's levels: yellow, orange, red; anything else is neutral.
+    function alertColor(level) {
+        return level == 3 ? "#c8102e" : (level == 2 ? "#ff9a1f" : (level == 1 ? "#ffe03d" : "#3b4a6b"));
+    }
 
     function push(page) {
         activeTab.content.push(page);

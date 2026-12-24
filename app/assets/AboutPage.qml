@@ -39,6 +39,12 @@ Page {
                 horizontalAlignment: HorizontalAlignment.Center
                 textStyle.textAlign: TextAlign.Center
             }
+            Label {
+                text: qsTr("Warnings: Database: Meteorological Database, HungaroMet Nonprofit Zrt. Place data: GeoNames (CC BY 4.0). With My location on, nearby Wi-Fi network addresses are sent to beaconDB to find your position indoors.")
+                multiline: true
+                horizontalAlignment: HorizontalAlignment.Center
+                textStyle.textAlign: TextAlign.Center
+            }
             Button {
                 text: qsTr("Source code on GitHub")
                 horizontalAlignment: HorizontalAlignment.Center
