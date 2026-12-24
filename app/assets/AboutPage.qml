@@ -40,7 +40,7 @@ Page {
                 textStyle.textAlign: TextAlign.Center
             }
             Label {
-                text: qsTr("Warnings: Database: Meteorological Database, HungaroMet Nonprofit Zrt. Place data: GeoNames (CC BY 4.0). With My location on, nearby Wi-Fi network addresses are sent to beaconDB to find your position indoors.")
+                text: qsTr("Warnings: Database: Meteorological Database, HungaroMet Nonprofit Zrt. (Hungary); EUMETNET – MeteoAlarm, www.meteoalarm.org (other European countries, terms equivalent to CC BY 4.0). Place data: GeoNames (CC BY 4.0). With My location on, nearby Wi-Fi network addresses are sent to beaconDB to find your position indoors.")
                 multiline: true
                 horizontalAlignment: HorizontalAlignment.Center
                 textStyle.textAlign: TextAlign.Center

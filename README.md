@@ -2,12 +2,13 @@
 
 Native BlackBerry 10 (Cascades) weather app. Small and keyless: forecasts come from [Open-Meteo.com](https://open-meteo.com/) (free for non-commercial use, data under CC BY 4.0), no account or API key.
 
-Status: **0.3.4 alpha**
+Status: **0.4.0 alpha**
 - Search a city or town and save several places; tap one to show it, hold to remove.
 - Current conditions (temperature, feels like, wind, humidity, precipitation), the next 24 hours and 7 days.
 - The last forecast is shown at once on start (also offline) and refreshed every 30 minutes while the app runs.
 - HTTPS through a bundled Mbed TLS (TLS 1.2/1.3), because BB10's own TLS stack is too old for many servers.
 - Official weather warnings for places in Hungary (HungaroMet open data): a coloured bar on the Current tab, and a page with the alarm for the district, the county outlook for today and tomorrow, and HungaroMet's own text. Checked every 10 minutes while the app is open.
+- Official warnings for places in the other European countries of [MeteoAlarm](https://www.meteoalarm.org): the same bar, and a page with the issuing service's own text (English where there is one). Checked every 4 minutes while the app is open. A place is matched to a warning by the published outline or by the name of its administrative area; where neither works, the app says so and lists all the areas that have a warning.
 - My location: GPS, or indoors a Wi-Fi lookup through [beaconDB](https://beacondb.net/) (sends the addresses of nearby Wi-Fi networks; only when My location is on). BB10 apps cannot start a Wi-Fi scan, so the lookup depends on the list the phone happens to have. After a GPS fix on a Wi-Fi network, the app remembers where that network is, on the phone only.
 - Log page (swipe-down menu) with Copy, for problem reports.
 
@@ -19,6 +20,6 @@ Tests: `bash tests/run.sh`.
 
 Requires a rooted BlackBerry 10 phone with Development Mode to sideload the unsigned `.bar` from the CI artifact `weatherberry-dev-bar`.
 
-Third-party: Mbed TLS (Apache-2.0, license bundled in the .bar), Mozilla CA root list (MPL-2.0). Warnings: Database: Meteorological Database, HungaroMet Nonprofit Zrt. ([terms](https://odp.met.hu/ODP_General_Term_of_Use.pdf)). Town and district coordinates: GeoNames (CC BY 4.0). Weather icons are drawn for this project.
+Third-party: Mbed TLS (Apache-2.0, license bundled in the .bar), Mozilla CA root list (MPL-2.0). Warnings: Database: Meteorological Database, HungaroMet Nonprofit Zrt. ([terms](https://odp.met.hu/ODP_General_Term_of_Use.pdf)); EUMETNET – MeteoAlarm ([terms](https://www.meteoalarm.org/en/live/page/terms-and-conditions), equivalent to CC BY 4.0 with extra requirements). Town and district coordinates: GeoNames (CC BY 4.0). Weather icons are drawn for this project.
 
 License: MIT.

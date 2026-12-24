@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <link rel="hub" href="https://pubsubhubbub.appspot.com/"/>
+  <link type="application/atom+xml" rel="self" href="https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-austria"/>
+  <link type="text/html" rel="alternate" href="https://meteoalarm.org"/>
+  <rights>Copyright © 2026 MeteoAlarm.Org. Licensed under terms equivalent to CC BY 4.0, with additional requirements for redistributing outlined in our Terms and Conditions.</rights>
+  <generator>MeteoAlarm Producer Server</generator>
+  <logo>https://feeds.meteoalarm.org/images/logo.svg</logo>
+  <author>
+    <name>meteoalarm.org</name>
+    <uri>https://meteoalarm.org</uri>
+    <email>meteoalarm@geosphere.at</email>
+  </author>
+  <id>tag:meteoalarm.org,2021-02-19:AT</id>
+  <title>MeteoAlarm - Alerting Europe for Extreme Weather</title>
+  <updated>2026-12-24T12:36:00.623673Z</updated>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT709</value>
+    </cap:geocode>
+    <link title="Schwaz" href="https://meteoalarm.org?geocode=EMMA_ID:AT709" hreflang="en"/>
+    <cap:areaDesc>Schwaz</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-24T10:22:48+00:00</cap:sent>
+    <cap:expires>2026-12-25T23:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-24T10:22:48+00:00</cap:effective>
+    <cap:onset>2026-12-24T11:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261224112248.4906_7_709</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/6d09225e-ede6-4660-a8e3-154ae489807b"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-24T10:22:48Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/6d09225e-ede6-4660-a8e3-154ae489807b?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Orange Snow-ice Warning issued for Austria - Schwaz</title>
+    <updated>2026-12-24T10:22:48Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT709</value>
+    </cap:geocode>
+    <link title="Schwaz" href="https://meteoalarm.org?geocode=EMMA_ID:AT709" hreflang="en"/>
+    <cap:areaDesc>Schwaz</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-24T10:22:48+00:00</cap:sent>
+    <cap:expires>2026-12-25T23:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-24T10:22:48+00:00</cap:effective>
+    <cap:onset>2026-12-24T11:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261224112248.4906_7_709</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/dd2abed8-beb9-48c9-8fc3-c4c8769ea22e"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-24T10:22:48Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/dd2abed8-beb9-48c9-8fc3-c4c8769ea22e?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Orange Snow-ice Warning issued for Austria - Schwaz</title>
+    <updated>2026-12-24T10:22:48Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT701</value>
+    </cap:geocode>
+    <link title="Innsbruck (Stadt)" href="https://meteoalarm.org?geocode=EMMA_ID:AT701" hreflang="en"/>
+    <cap:areaDesc>Innsbruck (Stadt)</cap:areaDesc>
+    <cap:event>Rainwarning</cap:event>
+    <cap:sent>2026-12-24T06:32:21+00:00</cap:sent>
+    <cap:expires>2026-12-25T23:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-24T06:32:21+00:00</cap:effective>
+    <cap:onset>2026-12-24T11:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261224073221.4905_4_701</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/6d874d02-b3dc-43a5-862e-5ed2c283ba5f"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-24T06:32:21Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/6d874d02-b3dc-43a5-862e-5ed2c283ba5f?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Rain Warning issued for Austria - Innsbruck (Stadt)</title>
+    <updated>2026-12-24T06:32:21Z</updated>
+  </entry>
+</feed>
