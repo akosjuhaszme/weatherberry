@@ -7,6 +7,7 @@
 #include <bb/cascades/AbstractPane>
 #include <bb/cascades/Application>
 #include <bb/cascades/QmlDocument>
+#include <bb/cascades/SceneCover>
 
 using namespace bb::cascades;
 
@@ -31,5 +32,12 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     qml->setContextProperty("_alerts", &alerts);
     AbstractPane *root = qml->createRootObject<AbstractPane>();
     Application::instance()->setScene(root);
+    // Active Frame on the home screen: place, temperature and any warning.
+    QmlDocument *coverQml = QmlDocument::create("asset:///cover.qml").parent(&app);
+    coverQml->setContextProperty("_weather", &weather);
+    coverQml->setContextProperty("_alerts", &alerts);
+    SceneCover *cover = coverQml->createRootObject<SceneCover>();
+    if (cover)
+        Application::instance()->setCover(cover);
     return Application::exec();
 }
