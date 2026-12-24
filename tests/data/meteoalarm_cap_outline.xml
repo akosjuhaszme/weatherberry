@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.1.578.0.20261224114821.072</identifier>
+  <sender>meteorologi@met.no</sender>
+  <sent>2026-12-24T12:07:37+00:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <scope>Public</scope>
+  <code>MCP:v2.0</code>
+  <info>
+    <language>no</language>
+    <category>Met</category>
+    <event>Kuling</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>OET:v1.0</valueName>
+      <value>OET-221</value>
+    </eventCode>
+    <eventCode>
+      <valueName>eventType</valueName>
+      <value>gale</value>
+    </eventCode>
+    <onset>2026-12-25T04:00:00+00:00</onset>
+    <expires>2026-12-25T12:00:00+00:00</expires>
+    <senderName>Meteorologisk Institutt</senderName>
+    <headline>Kuling, gult nivå, Rørvik - Støtt</headline>
+    <description>Fra fredag morgen sørøstlig stiv kuling 15 m/s. Fredag formiddag minkende.</description>
+    <instruction>Vurder å la båten ligge: Det kan være farlig å være ute i småbåt.</instruction>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker</web>
+    <contact>https://www.met.no/kontakt-oss</contact>
+    <parameter>
+      <valueName>eventEndingTime</valueName>
+      <value>2026-12-25T12:00:00+00:00</value>
+    </parameter>
+    <parameter>
+      <valueName>impacts</valueName>
+      <value>Grov sjø: Hvitt skum fra bølgetopper som brekker.</value>
+    </parameter>
+    <parameter>
+      <valueName>eventAwarenessName</valueName>
+      <value>Kuling</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+      <valueName>riskMatrixColor</valueName>
+      <value>Yellow</value>
+    </parameter>
+    <parameter>
+      <valueName>awarenessSeriousness</valueName>
+      <value>Utfordrende situasjon</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>1; Wind</value>
+    </parameter>
+    <parameter>
+      <valueName>triggerLevel</valueName>
+      <value>13.9m/s</value>
+    </parameter>
+    <parameter>
+      <valueName>awarenessResponse</valueName>
+      <value>Følg med</value>
+    </parameter>
+    <parameter>
+      <valueName>geographicDomain</valueName>
+      <value>marine</value>
+    </parameter>
+    <area>
+      <areaDesc>Rørvik - Støtt</areaDesc>
+      <polygon>64.7582,11.2387 65.05,12.0332 65.9497,12.6832 65.9497,12.3167 65.982895,11.874605 65.9,11.8 65.2,11.4 65,11.25 65.0025,11 65.001613,10.645264 64.7582,11.2387 64.7582,11.2387</polygon>
+      <polygon>66.9497,13.5832 67.04727,13.356359 66.8,12.8 66.4,12.25 65.982895,11.874605 65.9497,12.3167 65.9497,12.6832 66.9133,13.7607 66.9497,13.5832 66.9497,13.5832</polygon>
+      <altitude>0</altitude>
+      <ceiling>900</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Gale</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>OET:v1.0</valueName>
+      <value>OET-221</value>
+    </eventCode>
+    <eventCode>
+      <valueName>eventType</valueName>
+      <value>gale</value>
+    </eventCode>
+    <onset>2026-12-25T04:00:00+00:00</onset>
+    <expires>2026-12-25T12:00:00+00:00</expires>
+    <senderName>MET Norway</senderName>
+    <headline>Gale, yellow level, Roervik - Stoett</headline>
+    <description>From Friday morning southeast near gale force 7. Late Friday morning decreasing.</description>
+    <instruction>Consider not taking the boat out: Risk of dangerous situations when in a small boat at sea.</instruction>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker</web>
+    <contact>https://www.met.no/en/contact-us</contact>
+    <parameter>
+      <valueName>eventEndingTime</valueName>
+      <value>2026-12-25T12:00:00+00:00</value>
+    </parameter>
+    <parameter>
+      <valueName>impacts</valueName>
+      <value>Sea heaps up: Moderate amounts of airborne spray.</value>
+    </parameter>
+    <parameter>
+      <valueName>eventAwarenessName</valueName>
+      <value>Gale</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+      <valueName>riskMatrixColor</valueName>
+      <value>Yellow</value>
+    </parameter>
+    <parameter>
+      <valueName>awarenessSeriousness</valueName>
+      <value>Challenging situation</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>1; Wind</value>
+    </parameter>
+    <parameter>
+      <valueName>triggerLevel</valueName>
+      <value>13.9m/s</value>
+    </parameter>
+    <parameter>
+      <valueName>awarenessResponse</valueName>
+      <value>Be aware</value>
+    </parameter>
+    <parameter>
+      <valueName>geographicDomain</valueName>
+      <value>marine</value>
+    </parameter>
+    <area>
+      <areaDesc>Roervik - Stoett</areaDesc>
+      <polygon>64.7582,11.2387 65.05,12.0332 65.9497,12.6832 65.9497,12.3167 65.982895,11.874605 65.9,11.8 65.2,11.4 65,11.25 65.0025,11 65.001613,10.645264 64.7582,11.2387 64.7582,11.2387</polygon>
+      <polygon>66.9497,13.5832 67.04727,13.356359 66.8,12.8 66.4,12.25 65.982895,11.874605 65.9497,12.3167 65.9497,12.6832 66.9133,13.7607 66.9497,13.5832 66.9497,13.5832</polygon>
+      <altitude>0</altitude>
+      <ceiling>900</ceiling>
+    </area>
+  </info>
+</alert>

@@ -86,7 +86,7 @@ Q_SIGNALS:
     void unitsChanged();
     void locationNoteChanged();
     // The selected place, for the warnings. timezone is empty until a forecast or search told it.
-    void placeShown(double lat, double lon, const QString &timezone);
+    void placeShown(double lat, double lon, const QString &timezone, const QString &name); // no name for My location
     void placeUnknown(); // no place, or My location without a position
 
 public Q_SLOTS:

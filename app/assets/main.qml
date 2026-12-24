@@ -207,7 +207,7 @@ TabbedPane {
                             }
                         }
 
-                        // Official warnings (HungaroMet), only for places in Hungary
+                        // Official warnings: HungaroMet in Hungary, MeteoAlarm elsewhere in Europe
                         Container {
                             visible: _weather.hasPlace && _alerts.available && _alerts.level >= 0
                             horizontalAlignment: HorizontalAlignment.Fill
@@ -224,7 +224,7 @@ TabbedPane {
                                 textStyle.fontWeight: FontWeight.Bold
                             }
                             Label {
-                                text: "HungaroMet Nonprofit Zrt.  ›"
+                                text: (_alerts.meteoAlarm ? "EUMETNET – MeteoAlarm" : "HungaroMet Nonprofit Zrt.") + "  ›"
                                 textStyle.color: (_alerts.level == 1 || _alerts.level == 2) ? Color.Black : Color.White
                                 textStyle.base: SystemDefaults.TextStyles.SmallText
                             }

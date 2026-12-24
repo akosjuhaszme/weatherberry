@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.0.40.0.AT.20261224112248.4906_7_709</identifier>
+  <sender>cap@zamg.ac.at</sender>
+  <sent>2026-12-24T11:22:48+01:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <scope>Public</scope>
+  <references>cap@zamg.ac.at,2.49.0.0.40.0.AT.20261224095832.4906_6_709,2026-12-24T09:58:32+01:00</references>
+  <info>
+    <language>de-DE</language>
+    <category>Met</category>
+    <event>Schneewarnung</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Severe</severity>
+    <certainty>Likely</certainty>
+    <effective>2026-12-24T11:22:48+01:00</effective>
+    <onset>2026-12-24T12:00:00+01:00</onset>
+    <expires>2026-12-26T00:00:00+01:00</expires>
+    <senderName>GeoSphere Austria</senderName>
+    <headline>Schneewarnung</headline>
+    <description>Neuschnee bis 60 cm ist zu erwarten.</description>
+    <instruction>ACHTUNG, rechnen Sie mit Problemen durch Schnee und/oder Eis auf Straßen und Wegen. Auch beim Bahn- und Flugverkehr sowie bei Tätigkeiten im Freien sind Beeinträchtigungen möglich.</instruction>
+    <web>http://warnungen.zamg.at/html/de/heute/schnee/at/tirol/</web>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>3; orange; Severe</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>2; snow-ice</value>
+    </parameter>
+    <area>
+      <areaDesc>Schwaz</areaDesc>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>AT709</value>
+      </geocode>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Snow-Icewarning</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Severe</severity>
+    <certainty>Likely</certainty>
+    <effective>2026-12-24T11:22:48+01:00</effective>
+    <onset>2026-12-24T12:00:00+01:00</onset>
+    <expires>2026-12-26T00:00:00+01:00</expires>
+    <senderName>GeoSphere Austria</senderName>
+    <headline>Snow-Icewarning</headline>
+    <description>Fresh snow up to 60 cm is possible.</description>
+    <instruction>BE PREPARED for widespread snow and/or ice leading to disruption to road, rail and air transport and outdoor activities.</instruction>
+    <web>http://warnungen.zamg.at/html/de/heute/schnee/at/tirol/</web>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>3; orange; Severe</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>2; snow-ice</value>
+    </parameter>
+    <area>
+      <areaDesc>Schwaz</areaDesc>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>AT709</value>
+      </geocode>
+    </area>
+  </info>
+</alert>

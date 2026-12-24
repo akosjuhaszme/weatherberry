@@ -193,7 +193,7 @@ QVariantList WeatherClient::searchResults() const
 void WeatherClient::runJob(Job *job)
 {
     std::vector<std::string> headers;
-    headers.push_back("User-Agent: WeatherBerry/0.3 (BlackBerry 10)");
+    headers.push_back("User-Agent: WeatherBerry/0.4 (BlackBerry 10)");
     headers.push_back("Accept: application/json");
     if (!job->body.empty())
         headers.push_back("Content-Type: application/json");
@@ -892,7 +892,8 @@ void WeatherClient::announcePlace()
 {
     const QVariantMap p = hasPlace() ? m_places.at(m_currentPlace).toMap() : QVariantMap();
     if (p.contains("lat"))
-        emit placeShown(p.value("lat").toDouble(), p.value("lon").toDouble(), p.value("tz").toString());
+        emit placeShown(p.value("lat").toDouble(), p.value("lon").toDouble(), p.value("tz").toString(),
+                        p.value("gps").toBool() ? QString() : p.value("name").toString());
     else
         emit placeUnknown();
 }

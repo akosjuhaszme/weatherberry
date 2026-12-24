@@ -22,7 +22,8 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     WeatherClient weather;
     AlertClient alerts;
     QObject::connect(&alerts, SIGNAL(logLine(QString)), &weather, SLOT(log(QString)));
-    QObject::connect(&weather, SIGNAL(placeShown(double, double, QString)), &alerts, SLOT(setPlace(double, double, QString)));
+    QObject::connect(&weather, SIGNAL(placeShown(double, double, QString, QString)),
+                     &alerts, SLOT(setPlace(double, double, QString, QString)));
     QObject::connect(&weather, SIGNAL(placeUnknown()), &alerts, SLOT(clearPlace()));
     weather.announcePlace(); // the place was chosen before the connection existed
     QmlDocument *qml = QmlDocument::create("asset:///main.qml").parent(&app);

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 import bb.cascades 1.4
 
-// HungaroMet's warnings for the shown place. Their terms: texts unmodified, source named.
+// Warnings for the shown place. HungaroMet's terms: texts unmodified, source named. MeteoAlarm's
+// terms: source, issuing service, time of issue, the link and the disclaimer below, word for word.
 Page {
     id: alertsPage
     titleBar: TitleBar {
@@ -52,6 +53,13 @@ Page {
                 uri: "https://www.met.hu/idojaras/veszelyjelzes/"
                 invokeTargetId: "sys.browser"
             }
+        },
+        Invocation {
+            id: meteoAlarmInvoke
+            query: InvokeQuery {
+                uri: "https://www.meteoalarm.org"
+                invokeTargetId: "sys.browser"
+            }
         }
     ]
     ScrollView {
@@ -88,18 +96,38 @@ Page {
                 }
                 Label {
                     text: "Database: Meteorological Database, HungaroMet Nonprofit Zrt."
+                    visible: _alerts.available && !_alerts.meteoAlarm
                     multiline: true
                     textStyle.base: SystemDefaults.TextStyles.SmallText
                 }
                 Label {
-                    text: qsTr("WeatherBerry checks every 10 minutes while it is open and can be late or offline. Do not rely on it alone for your safety.")
+                    text: "Source: EUMETNET – MeteoAlarm, www.meteoalarm.org"
+                    visible: _alerts.meteoAlarm
+                    multiline: true
+                    textStyle.base: SystemDefaults.TextStyles.SmallText
+                }
+                Label {
+                    text: "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org."
+                    visible: _alerts.meteoAlarm
+                    multiline: true
+                    textStyle.base: SystemDefaults.TextStyles.SmallText
+                }
+                Label {
+                    text: qsTr("WeatherBerry checks every few minutes while it is open and can be late or offline. Do not rely on it alone for your safety.")
                     multiline: true
                     textStyle.base: SystemDefaults.TextStyles.SmallText
                 }
                 Button {
                     text: qsTr("Open met.hu")
+                    visible: _alerts.available && !_alerts.meteoAlarm
                     horizontalAlignment: HorizontalAlignment.Fill
                     onClicked: metInvoke.trigger("bb.action.OPEN")
+                }
+                Button {
+                    text: qsTr("Open www.meteoalarm.org")
+                    visible: _alerts.meteoAlarm
+                    horizontalAlignment: HorizontalAlignment.Fill
+                    onClicked: meteoAlarmInvoke.trigger("bb.action.OPEN")
                 }
             }
         }
