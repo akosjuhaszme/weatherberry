@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    name: Host tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Warning parser tests
+        run: bash tests/run.sh
   bar:
     name: BB10 app .bar (Docker toolchain)
     runs-on: ubuntu-24.04
@@ -19,13 +26,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: QML lint (Cascades / Qt 4.8)
         run: bash .github/scripts/qml-lint.sh
-      - name: Host tests
-        run: |
-          if command -v g++ >/dev/null && echo '#include <zlib.h>' | g++ -E -x c++ - >/dev/null 2>&1; then
-            bash tests/run.sh
-          else
-            echo "::error::no g++/zlib in the image"; exit 1
-          fi
       - name: Fetch Mbed TLS (Apache-2.0, pinned; keep the tag in step with fetch-mbedtls.sh)
         uses: actions/checkout@v4
         with:
