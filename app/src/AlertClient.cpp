@@ -79,12 +79,37 @@ static QString levelName(int level)
     }
 }
 
+// HungaroMet's names for the kinds of warning (the list in its own files), in English.
+static QString englishEvent(const std::string &event)
+{
+    static const char *names[][2] = {
+        { "Zivatar", "Thunderstorm" }, { "Széllökés", "Wind gusts" }, { "Felhőszakadás", "Cloudburst" },
+        { "Ónos eső", "Freezing rain" }, { "Hófúvás", "Blowing snow" }, { "Eső", "Rain" }, { "Havazás", "Snowfall" },
+        { "Tartós, sűrű köd", "Persistent dense fog" }, { "Extrém hideg", "Extreme cold" },
+        { "Magas középhőmérséklet", "High mean temperature" }
+    };
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        if (event == names[i][0])
+            return QString::fromUtf8(names[i][1]);
+    return fromStd(event); // a new kind: better its own name than none
+}
+
+// The names as published, for the page: their terms ask for the original.
+static QString originalEvents(const AlertArea &area)
+{
+    QStringList parts;
+    for (size_t i = 0; i < area.items.size(); ++i)
+        if (!area.items[i].event.empty() && !parts.contains(fromStd(area.items[i].event)))
+            parts << fromStd(area.items[i].event);
+    return parts.join(", ");
+}
+
 static QString itemsText(const AlertArea &area)
 {
     QStringList parts;
     for (size_t i = 0; i < area.items.size(); ++i) {
         const AlertItem &it = area.items[i];
-        const QString event = it.event.empty() ? QObject::tr("Warning") : fromStd(it.event);
+        const QString event = it.event.empty() ? QObject::tr("Warning") : englishEvent(it.event);
         parts << QString("%1 (%2)").arg(event, levelName(it.level));
     }
     return parts.join(", ");
@@ -335,7 +360,11 @@ void AlertClient::evaluate()
             oldest = m_lastOk[i];
 
         QStringList body;
-        body << fromStd(doc.note);
+        // The usual title only says what the heading says; anything else is news.
+        const QString note = fromStd(doc.note);
+        if (!note.isEmpty() && !note.startsWith(QString::fromUtf8("Riasztás az aktuális"))
+            && !note.startsWith(QString::fromUtf8("Figyelmeztető előrejelzés")))
+            body << tr("Original text (Hungarian): %1").arg(note);
         const AlertArea *area = doc.area(code[i]);
         const QString areaName = area ? fromStd(area->name) : QString();
         if (doc.unreadable || !area) {
@@ -352,6 +381,8 @@ void AlertClient::evaluate()
                 s["level"] = level;
                 m_level = qMax(m_level, level);
                 body << label + ": " + itemsText(*area);
+                if (!originalEvents(*area).isEmpty())
+                    body << tr("Original name (Hungarian): %1").arg(originalEvents(*area));
                 bar << heading[i] + ": " + itemsText(*area);
             }
             if (i == Now) {
@@ -379,7 +410,7 @@ void AlertClient::evaluate()
 
     // HungaroMet's own national text, word for word.
     QVariantMap t;
-    t["title"] = tr("Outlook for Hungary (original text)");
+    t["title"] = tr("Outlook for Hungary: original text (Hungarian)");
     t["level"] = -1;
     const bool haveText = m_lastOk[Text].isValid() && !m_text.isEmpty();
     t["body"] = haveText ? m_text : (m_job ? tr("Checking…") : tr("Could not be checked."));
@@ -458,19 +489,31 @@ static bool isLive(const std::string &expires, const QDateTime &clock)
     return t < 0 || t > (long long)clock.toTime_t(); // an unreadable time stays visible
 }
 
+// Warnings come in UTC or in the sender's time; shown in the phone's own time.
+static QString localTime(const std::string &iso)
+{
+    const long long t = maTime(iso);
+    return t < 0 ? fromStd(iso) : QDateTime::fromTime_t(uint(t)).toString("ddd d MMM, hh:mm");
+}
+
 static bool sameCountry(const MaCountry *a, const MaCountry *b)
 {
     return a && b && strcmp(a->slug, b->slug) == 0;
 }
 
+// The place's own area on the level the feed uses, or empty.
+static QString adminOf(const MaCountry *c, const QStringList &admins)
+{
+    if (!c->admin || admins.size() < 4)
+        return QString();
+    const QString admin = admins.at(c->admin - 1);
+    return admin.isEmpty() && c->adminElse ? admins.at(c->adminElse - 1) : admin;
+}
+
 // The feed names areas the way the country's own administration does.
 static bool nameMatches(const std::string &area, const MaCountry *c, const QStringList &admins)
 {
-    if (!c->admin || admins.size() < 4)
-        return false;
-    QString admin = admins.at(c->admin - 1);
-    if (admin.isEmpty() && c->adminElse)
-        admin = admins.at(c->adminElse - 1);
+    const QString admin = adminOf(c, admins);
     return !admin.isEmpty() && maSameArea(area, std::string(admin.toUtf8().constData()));
 }
 
@@ -668,7 +711,7 @@ void AlertClient::evaluateMeteoAlarm()
                 continue;
             }
             const QString line = QString("%1: %2 (%3), %4").arg(fromStd(e.area), fromStd(e.event), levelName(e.level),
-                                     tr("until %1, issued %2").arg(fromStd(maTimeText(e.expires)), fromStd(maTimeText(e.sent))));
+                                     tr("until %1, issued %2").arg(localTime(e.expires), localTime(e.sent)));
             open << line;
             continue;
         }
@@ -680,8 +723,8 @@ void AlertClient::evaluateMeteoAlarm()
             s["title"] = fromStd(e.area);
             s["level"] = e.level;
             s["body"] = QString("%1 (%2)\n%3").arg(fromStd(e.event), levelName(e.level),
-                            tr("From %1\nUntil %2\nIssued: %3").arg(fromStd(maTimeText(e.onset)), fromStd(maTimeText(e.expires)),
-                                                                   fromStd(maTimeText(e.sent))));
+                            tr("From %1\nUntil %2\nIssued: %3").arg(localTime(e.onset), localTime(e.expires),
+                                                                   localTime(e.sent)));
             here << s;
             m_level = qMax(m_level, e.level);
             const QString text = QString("%1 (%2)").arg(fromStd(e.event), levelName(e.level));
@@ -692,8 +735,13 @@ void AlertClient::evaluateMeteoAlarm()
             const MaInfo &info = *infos[k];
             QStringList body;
             body << QString("%1 (%2)").arg(fromStd(info.event), levelName(info.level));
-            body << tr("From %1\nUntil %2\nIssued: %3").arg(fromStd(maTimeText(info.onset)), fromStd(maTimeText(info.expires)),
-                                                           fromStd(maTimeText(cap->sent)));
+            body << tr("From %1\nUntil %2\nIssued: %3").arg(localTime(info.onset), localTime(info.expires),
+                                                           localTime(cap->sent));
+            // Nearly every service writes these in English; say so where they are not.
+            if (info.language.compare(0, 2, "en") != 0)
+                body << tr("Original text (%1):").arg(fromStd(info.language));
+            else if (strcmp(m_country->slug, "spain") == 0) // marked as English, but the description is not
+                body << tr("Original text (partly Spanish):");
             if (!info.headline.empty() && info.headline != info.event)
                 body << fromStd(info.headline);
             if (!info.description.empty())
@@ -716,12 +764,15 @@ void AlertClient::evaluateMeteoAlarm()
     m_sections = here;
 
     const bool loading = m_job != 0 || m_more;
+    const QString admin = adminOf(m_country, m_admins);
     if (here.isEmpty()) {
         QVariantMap s;
         s["title"] = country;
         s["level"] = open.isEmpty() ? -1 : 0;
         if (!open.isEmpty())
             s["body"] = loading ? tr("Checking whether a warning is for this place…")
+                      : !admin.isEmpty()
+                                ? tr("%1 has warnings, but none under the name of this place's area: %2. Names can differ, so look through the list below or see meteoalarm.org.").arg(country, admin)
                                 : tr("%1 has warnings, but this app cannot tell whether one is for this place. Look for your area in the list below or on meteoalarm.org.").arg(country);
         else
             s["body"] = elsewhere ? tr("None of the current warnings covers this place.")
@@ -729,7 +780,8 @@ void AlertClient::evaluateMeteoAlarm()
         m_sections << s;
         if (!open.isEmpty() && !loading) {
             m_level = 0;
-            bar << tr("%1 has warnings. Tap to see if your area is among them.").arg(country);
+            bar << (admin.isEmpty() ? tr("%1 has warnings. Tap to see if your area is among them.").arg(country)
+                                    : tr("%1 has warnings, none named for %2. Tap for the list.").arg(country, admin));
         }
     }
     if (!open.isEmpty()) {
@@ -751,6 +803,6 @@ void AlertClient::evaluateMeteoAlarm()
         bar << tr("Warnings could not be checked just now.");
     }
     m_barText = bar.join("\n");
-    m_checkedText = tr("Last checked: %1").arg(m_feedOk.toString("yyyy-MM-dd hh:mm"));
+    m_checkedText = tr("Last checked: %1. Times are in this phone's time zone.").arg(m_feedOk.toString("yyyy-MM-dd hh:mm"));
     m_areaText = sources.isEmpty() ? QString() : tr("Issued by: %1").arg(sources.join(", "));
 }

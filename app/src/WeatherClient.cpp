@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
+#include <QLocale>
 #include <QTime>
 #include <QUrl>
 #include <QtCore/QtConcurrentRun>
@@ -244,7 +245,13 @@ void WeatherClient::onSearchDone()
     const QVariantList list = root.value("results").toList();
     for (int i = 0; i < list.size(); ++i) {
         const QVariantMap m = list.at(i).toMap();
+        // Villages can share a city's local name ("München" lists the city as "Munich"), so say which is which.
+        const int people = m.value("population").toInt();
+        const QString admin1 = m.value("admin1").toString();
+        const QString district = m.value("admin3").toString().isEmpty() ? m.value("admin2").toString() : m.value("admin3").toString();
         QStringList detail;
+        if (people < 100000 && !district.isEmpty() && district != admin1 && district != m.value("name").toString())
+            detail << district;
         if (!m.value("admin1").toString().isEmpty())
             detail << m.value("admin1").toString();
         if (!m.value("country").toString().isEmpty())
@@ -252,6 +259,7 @@ void WeatherClient::onSearchDone()
         QVariantMap p;
         p["name"] = m.value("name").toString();
         p["detail"] = detail.join(", ");
+        p["people"] = people >= 1000 ? tr("%1 people").arg(QLocale(QLocale::English).toString(people)) : tr("small place");
         p["lat"] = m.value("latitude").toDouble();
         p["lon"] = m.value("longitude").toDouble();
         p["tz"] = m.value("timezone").toString();
