@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: MIT
+#ifndef WEATHERCLIENT_H
+#define WEATHERCLIENT_H
+
+#include "TlsHttp.h"
+
+#include <QFutureWatcher>
+#include <QObject>
+#include <QSettings>
+#include <QStringList>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+
+// Weather from Open-Meteo (free, no key): place search, saved places,
+// current conditions, next 24 hours and 7 days. Plain HTTPS via TlsHttp.
+class WeatherClient : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(bool hasPlace READ hasPlace NOTIFY placesChanged)
+    Q_PROPERTY(QString placeName READ placeName NOTIFY placesChanged)
+    // Saved places: { name, detail, current (bool) }
+    Q_PROPERTY(QVariantList places READ places NOTIFY placesChanged)
+    // Search results: { name, detail }
+    Q_PROPERTY(QVariantList searchResults READ searchResults NOTIFY searchChanged)
+    // { temp, feels, text, icon, humidity, wind, precip, updated }
+    Q_PROPERTY(QVariantMap current READ current NOTIFY forecastChanged)
+    // Each: { time, temp, icon, precip }
+    Q_PROPERTY(QVariantList hourly READ hourly NOTIFY forecastChanged)
+    // Each: { day, max, min, icon, text, precip, sun }
+    Q_PROPERTY(QVariantList daily READ daily NOTIFY forecastChanged)
+    Q_PROPERTY(QString logText READ logText NOTIFY logChanged)
+
+public:
+    explicit WeatherClient(QObject *parent = 0);
+
+    bool busy() const { return m_forecastJob != 0 || m_searchJob != 0; }
+    QString status() const { return m_status; }
+    bool hasPlace() const { return m_currentPlace >= 0 && m_currentPlace < m_places.size(); }
+    QString placeName() const;
+    QVariantList places() const;
+    QVariantList searchResults() const;
+    QVariantMap current() const { return m_current; }
+    QVariantList hourly() const { return m_hourly; }
+    QVariantList daily() const { return m_daily; }
+    QString logText() const { return m_log.join("\n"); }
+
+    Q_INVOKABLE void search(const QString &name);
+    Q_INVOKABLE void addSearchResult(int index);
+    Q_INVOKABLE void selectPlace(int index);
+    Q_INVOKABLE void removePlace(int index);
+    Q_INVOKABLE void refresh();
+    Q_INVOKABLE bool copyLog();
+
+Q_SIGNALS:
+    void busyChanged();
+    void statusChanged();
+    void placesChanged();
+    void searchChanged();
+    void forecastChanged();
+    void logChanged();
+
+private Q_SLOTS:
+    void onSearchDone();
+    void onForecastDone();
+
+private:
+    struct Job {
+        std::string host, path;
+        TlsHttpResult result;
+        int seq;
+    };
+    static void runJob(Job *job);
+    Job *startJob(const QString &host, const QString &path, QFutureWatcher<void> *watcher);
+
+    void setStatus(const QString &s);
+    void log(const QString &line);
+    void savePlaces();
+    bool parseForecast(const QByteArray &json, QString *error);
+
+    QSettings m_settings;
+    QVariantList m_places;          // { name, detail, lat, lon }
+    int m_currentPlace;
+    QVariantList m_results;         // { name, detail, lat, lon }
+    QVariantMap m_current;
+    QVariantList m_hourly;
+    QVariantList m_daily;
+    QString m_status;
+    QStringList m_log;
+    Job *m_searchJob;
+    Job *m_forecastJob;
+    int m_seq;
+    QFutureWatcher<void> m_searchWatcher;
+    QFutureWatcher<void> m_forecastWatcher;
+    QTimer m_autoRefresh;
+};
+
+#endif
