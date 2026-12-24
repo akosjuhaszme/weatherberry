@@ -81,7 +81,9 @@ static QString compass(double deg)
 
 static QString num(const QVariant &v, int decimals = 0)
 {
-    return QString::number(v.toDouble(), 'f', decimals);
+    const QString s = QString::number(v.toDouble(), 'f', decimals);
+    // -0.4 rounds to "-0": drop the sign when only zeros are left.
+    return s.startsWith('-') && s.toDouble() == 0 ? s.mid(1) : s;
 }
 
 WeatherClient::WeatherClient(QObject *parent)
