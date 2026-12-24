@@ -98,6 +98,7 @@ WeatherClient::WeatherClient(QObject *parent)
     , m_waitGps(false)
     , m_waitNet(false)
     , m_posJob(0)
+    , m_gpsLong(false)
     , m_wifiTries(0)
     , m_wifiSeen(-1)
     , m_wifiSent(0)
@@ -415,7 +416,7 @@ void WeatherClient::locate()
             connect(m_gps, SIGNAL(updateTimeout()), this, SLOT(onPositionTimeout()));
         }
     }
-    m_waitGps = m_gps != 0;
+    m_waitGps = m_gps != 0 && !m_gpsLong; // a long request is answered whenever it is ready
     m_gpsReason = tr("no GPS signal");
     m_wifiReason.clear();
     if (!m_gps) {
@@ -430,7 +431,7 @@ void WeatherClient::locate()
     if (knownWifiPosition(&lat, &lon)) {
         log("location: this Wi-Fi is known from an earlier GPS fix");
         gotPosition(lat, lon, 300);
-        if (m_gps)
+        if (m_gps && !m_gpsLong)
             m_gps->requestUpdate(45000); // in case the router has moved
         return;
     }
@@ -497,8 +498,10 @@ bool WeatherClient::knownWifiPosition(double *lat, double *lon)
 void WeatherClient::rememberWifi(double lat, double lon)
 {
     const QString id = connectedWifi();
-    if (id.isEmpty())
+    if (id.isEmpty()) {
+        log("location: position not kept: no Wi-Fi connected, or its address is a changing one");
         return;
+    }
     QVariantMap known = m_settings.value("knownWifi").toMap();
     if (known.size() >= 100 && !known.contains(id))
         known.erase(known.begin());
@@ -618,6 +621,7 @@ void WeatherClient::onPosition(const QGeoPositionInfo &info)
         onPositionTimeout();
         return;
     }
+    m_gpsLong = false;
     const int acc = info.hasAttribute(QGeoPositionInfo::HorizontalAccuracy)
         ? int(info.attribute(QGeoPositionInfo::HorizontalAccuracy)) : -1;
     if (acc > 0 && acc <= 500)
@@ -643,6 +647,13 @@ void WeatherClient::gotPosition(double lat, double lon, int acc)
         p.remove("tz"); // it may be another country now; the forecast tells
         p["detail"] = acc > 0 ? tr("Phone position (±%1 m)").arg(acc) : tr("Phone position");
         m_places[0] = p;
+        if (m_settings.value("gpsFallback").toBool()) { // another place was only standing in
+            m_settings.setValue("gpsFallback", false);
+            if (m_currentPlace != 0) {
+                m_currentPlace = 0;
+                clearForecast();
+            }
+        }
         savePlaces();
         emit placesChanged();
     }
@@ -658,10 +669,20 @@ void WeatherClient::gotPosition(double lat, double lon, int acc)
 
 void WeatherClient::onPositionTimeout()
 {
+    if (m_gpsLong) {
+        m_gpsLong = false;
+        log("location: no GPS fix in 5 more minutes");
+        if (!m_locating && !m_locationNote.isEmpty())
+            setLocationNote(tr("My location not found: no GPS signal. Try Refresh outdoors, with this app open."));
+        return;
+    }
     if (!m_locating)
         return;
-    log("location: no GPS fix");
+    log("location: no GPS fix, listening for 5 more minutes");
     m_waitGps = false;
+    // Without a SIM the GPS gets no help from the network: a first fix can take minutes.
+    m_gpsLong = true;
+    m_gps->requestUpdate(5 * 60 * 1000);
     if (!m_waitNet)
         noPosition();
 }
@@ -675,21 +696,22 @@ void WeatherClient::noPosition()
     if (!useLocation())
         return;
     const QString why = m_wifiReason.isEmpty() ? m_gpsReason : m_gpsReason + "; " + m_wifiReason;
+    const QString more = m_gpsLong ? " " + tr("Still listening for the GPS for 5 minutes: keep the app open.") : QString();
     log("location: no position: " + why);
     const bool known = m_places.at(0).toMap().contains("lat");
     if (!isGps(m_currentPlace)) {
-        setLocationNote(tr("My location not found: %1.").arg(why));
+        setLocationNote(tr("My location not found: %1.").arg(why) + more);
     } else if (known) {
-        setLocationNote(tr("My location not found: %1. Showing the last known position.").arg(why));
+        setLocationNote(tr("My location not found: %1. Showing the last known position.").arg(why) + more);
         setStatus(QString());
         if (m_current.isEmpty())
             startForecast();
     } else if (m_places.size() > 1) {
-        setLocationNote(tr("My location not found: %1. Showing your next saved place.").arg(why));
+        setLocationNote(tr("My location not found: %1. Showing your next saved place.").arg(why) + more);
         stepPlace(1);
         m_settings.setValue("gpsFallback", true);
     } else {
-        setLocationNote(tr("My location not found: %1. Try Refresh, or add a place.").arg(why));
+        setLocationNote(tr("My location not found: %1. Try Refresh, or add a place.").arg(why) + more);
         setStatus(QString());
     }
 }
