@@ -72,6 +72,7 @@ public:
     // Swipe: +1 next place, -1 previous place (wraps around).
     Q_INVOKABLE void stepPlace(int dir);
     Q_INVOKABLE QString shareText() const;
+    void announcePlace(); // emits placeShown again
 
 Q_SIGNALS:
     void busyChanged();
@@ -81,8 +82,14 @@ Q_SIGNALS:
     void forecastChanged();
     void logChanged();
     void unitsChanged();
+    // A forecast is shown for this point (for the warnings).
+    void placeShown(double lat, double lon, const QString &timezone);
+
+public Q_SLOTS:
+    void log(const QString &line);
 
 private Q_SLOTS:
+    void onNetworkPosition();
     void onSearchDone();
     void onForecastDone();
     void onPosition(const QGeoPositionInfo &info);
@@ -90,7 +97,7 @@ private Q_SLOTS:
 
 private:
     struct Job {
-        std::string host, path;
+        std::string host, path, body; // a body makes it a POST
         TlsHttpResult result;
         int seq;
     };
@@ -98,12 +105,15 @@ private:
     Job *startJob(const QString &host, const QString &path, QFutureWatcher<void> *watcher);
 
     void setStatus(const QString &s);
-    void log(const QString &line);
     void savePlaces();
     bool parseForecast(const QByteArray &json, QString *error);
     bool isGps(int index) const;
     void startForecast();
     void locate();
+    bool locateByWifi();
+    bool allowNetworkPosition();
+    void gotPosition(double lat, double lon, int accuracy);
+    void noPosition();
     void clearForecast();
 
     QSettings m_settings;
@@ -122,7 +132,10 @@ private:
     QFutureWatcher<void> m_forecastWatcher;
     QTimer m_autoRefresh;
     QGeoPositionInfoSource *m_gps;
-    bool m_locating;
+    bool m_locating, m_waitGps, m_waitNet; // m_locating = at least one source may still answer
+    Job *m_posJob;
+    QFutureWatcher<void> m_posWatcher;
+    QString m_timezone;
     QDateTime m_lastFix;
     bool m_imperial;
 };

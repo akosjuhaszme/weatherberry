@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "AlertClient.h"
 #include "WeatherClient.h"
 #include "TlsHttp.h"
 
@@ -19,8 +20,13 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     QCoreApplication::setApplicationName("WeatherBerry");
     tlsHttpGlobalInit();
     WeatherClient weather;
+    AlertClient alerts;
+    QObject::connect(&alerts, SIGNAL(logLine(QString)), &weather, SLOT(log(QString)));
+    QObject::connect(&weather, SIGNAL(placeShown(double, double, QString)), &alerts, SLOT(setPlace(double, double, QString)));
+    weather.announcePlace(); // the cached forecast was read before the connection existed
     QmlDocument *qml = QmlDocument::create("asset:///main.qml").parent(&app);
     qml->setContextProperty("_weather", &weather);
+    qml->setContextProperty("_alerts", &alerts);
     AbstractPane *root = qml->createRootObject<AbstractPane>();
     Application::instance()->setScene(root);
     return Application::exec();

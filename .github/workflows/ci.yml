@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    name: Host tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Warning parser tests
+        run: bash tests/run.sh
   bar:
     name: BB10 app .bar (Docker toolchain)
     runs-on: ubuntu-24.04

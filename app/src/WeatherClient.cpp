@@ -9,9 +9,11 @@
 #include <QtCore/QtConcurrentRun>
 #include <bb/data/JsonDataAccess>
 #include <bb/system/Clipboard>
+#include <wifi/wifi_service.h>
 
 static const char *kForecastHost = "api.open-meteo.com";
 static const char *kGeoHost = "geocoding-api.open-meteo.com";
+static const char *kPositionHost = "api.beacondb.net";
 static const char *kCaFile = "app/native/assets/cacert.pem";
 
 static std::string toStd(const QByteArray &b) { return std::string(b.constData(), b.size()); }
@@ -90,10 +92,14 @@ WeatherClient::WeatherClient(QObject *parent)
     , m_seq(0)
     , m_gps(0)
     , m_locating(false)
+    , m_waitGps(false)
+    , m_waitNet(false)
+    , m_posJob(0)
     , m_imperial(false)
 {
     connect(&m_searchWatcher, SIGNAL(finished()), this, SLOT(onSearchDone()));
     connect(&m_forecastWatcher, SIGNAL(finished()), this, SLOT(onForecastDone()));
+    connect(&m_posWatcher, SIGNAL(finished()), this, SLOT(onNetworkPosition()));
     connect(&m_autoRefresh, SIGNAL(timeout()), this, SLOT(refresh()));
     m_autoRefresh.start(30 * 60 * 1000);
 
@@ -174,9 +180,11 @@ QVariantList WeatherClient::searchResults() const
 void WeatherClient::runJob(Job *job)
 {
     std::vector<std::string> headers;
-    headers.push_back("User-Agent: WeatherBerry/0.1 (BlackBerry 10)");
+    headers.push_back("User-Agent: WeatherBerry/0.3 (BlackBerry 10)");
     headers.push_back("Accept: application/json");
-    job->result = tlsHttpRequest("GET", job->host, std::string(), job->path, headers, std::string(),
+    if (!job->body.empty())
+        headers.push_back("Content-Type: application/json");
+    job->result = tlsHttpRequest(job->body.empty() ? "GET" : "POST", job->host, std::string(), job->path, headers, job->body,
                                  kCaFile, std::string(), std::string(), std::string(), 30000);
 }
 
@@ -386,34 +394,127 @@ void WeatherClient::locate()
             connect(m_gps, SIGNAL(updateTimeout()), this, SLOT(onPositionTimeout()));
         }
     }
-    if (!m_gps) {
+    m_waitGps = m_gps != 0;
+    if (!m_gps)
         log("location: no position source (permission?)");
-        onPositionTimeout();
-        return;
-    }
-    if (!m_gps->property("locationServicesEnabled").toBool())
+    else if (!m_gps->property("locationServicesEnabled").toBool())
         log("location: location services look disabled in the phone settings");
     m_locating = true;
+    m_waitNet = locateByWifi();
+    if (!m_waitGps && !m_waitNet) {
+        noPosition();
+        return;
+    }
     emit busyChanged();
     setStatus(tr("Finding your position…"));
-    log("location: requesting a fix");
-    m_gps->requestUpdate(45000);
+    if (m_waitGps) {
+        log("location: requesting a fix");
+        m_gps->requestUpdate(45000);
+    }
+}
+
+// Indoors there is no GPS, and BB10's own network positioning no longer works. beaconDB
+// (free, no key) knows many Wi-Fi access points; a rough position is enough for weather.
+bool WeatherClient::locateByWifi()
+{
+    if (m_posJob)
+        return true; // still running from the last attempt
+    QStringList points;
+    wifi_scan_results_t *results = 0;
+    wifi_scan_report_t report;
+    int count = 0;
+    if (wifi_get_scan_results(&results, &report, &count) == WIFI_SUCCESS && results) {
+        for (int i = 1; i <= count && points.size() < 15; ++i) {
+            uint8_t mac[WIFI_BSSID_ADDR_LEN];
+            char ssid[WIFI_MAX_SSID_BUFFER_LEN] = { 0 };
+            int level = -100;
+            if (wifi_get_scan_result_bssid(results, i, mac) != WIFI_SUCCESS)
+                continue;
+            if (mac[0] & 0x02) // phone hotspots and random addresses move around
+                continue;
+            if (wifi_get_scan_result_ssid(results, i, ssid) == WIFI_SUCCESS && QByteArray(ssid).endsWith("_nomap"))
+                continue; // the owner opted out of positioning
+            wifi_get_scan_result_signal_level(results, i, &level);
+            QStringList hex;
+            for (int b = 0; b < 6; ++b)
+                hex << QString("%1").arg(int(mac[b]), 2, 16, QLatin1Char('0'));
+            points << QString("{\"macAddress\":\"%1\",\"signalStrength\":%2}").arg(hex.join(":")).arg(level);
+        }
+        wifi_free_scan_results(results);
+    }
+    log(QString("location: %1 usable Wi-Fi networks").arg(points.size()));
+    if (points.size() < 2) // beaconDB needs at least two
+        return false;
+    if (!allowNetworkPosition()) {
+        log("location: daily limit of Wi-Fi lookups reached");
+        return false;
+    }
+    const QString body = "{\"considerIp\":false,\"fallbacks\":{\"ipf\":false,\"lacf\":false},\"wifiAccessPoints\":["
+        + points.join(",") + "]}";
+    m_posJob = new Job;
+    m_posJob->host = kPositionHost;
+    m_posJob->path = "/v1/geolocate";
+    m_posJob->body = toStd(body.toLatin1());
+    m_posJob->seq = 0;
+    m_posWatcher.setFuture(QtConcurrent::run(&WeatherClient::runJob, m_posJob));
+    return true;
+}
+
+// beaconDB is run by volunteers: at most 50 lookups a day.
+bool WeatherClient::allowNetworkPosition()
+{
+    const QString today = QDate::currentDate().toString(Qt::ISODate);
+    const int used = m_settings.value("beacondb/day").toString() == today ? m_settings.value("beacondb/count").toInt() : 0;
+    if (used >= 50)
+        return false;
+    m_settings.setValue("beacondb/day", today);
+    m_settings.setValue("beacondb/count", used + 1);
+    return true;
+}
+
+void WeatherClient::onNetworkPosition()
+{
+    Job *job = m_posJob;
+    m_posJob = 0;
+    if (!job)
+        return;
+    const TlsHttpResult r = job->result;
+    delete job;
+    m_waitNet = false;
+    if (!m_locating)
+        return; // the GPS was faster
+    bb::data::JsonDataAccess jda;
+    const QVariantMap root = jda.loadFromBuffer(toQ(r.body)).toMap();
+    const QVariantMap at = root.value("location").toMap();
+    if (r.error.empty() && r.status == 200 && at.contains("lat") && at.contains("lng")) {
+        log("location: found by Wi-Fi (beaconDB)");
+        gotPosition(at.value("lat").toDouble(), at.value("lng").toDouble(), int(root.value("accuracy").toDouble()));
+        return;
+    }
+    log(r.error.empty() ? QString("location: beaconDB has no answer (HTTP %1)").arg(r.status)
+                        : "location: beaconDB: " + QString::fromUtf8(r.error.c_str()));
+    if (!m_waitGps)
+        noPosition();
 }
 
 void WeatherClient::onPosition(const QGeoPositionInfo &info)
 {
     if (!m_locating)
         return;
-    m_locating = false;
-    emit busyChanged();
     if (!info.coordinate().isValid()) {
         onPositionTimeout();
         return;
     }
-    const double lat = info.coordinate().latitude();
-    const double lon = info.coordinate().longitude();
     const int acc = info.hasAttribute(QGeoPositionInfo::HorizontalAccuracy)
         ? int(info.attribute(QGeoPositionInfo::HorizontalAccuracy)) : -1;
+    gotPosition(info.coordinate().latitude(), info.coordinate().longitude(), acc);
+}
+
+void WeatherClient::gotPosition(double lat, double lon, int acc)
+{
+    m_locating = false;
+    m_waitGps = false;
+    emit busyChanged();
     log(QString("location: fix, accuracy %1 m").arg(acc)); // no coordinates in the log
     m_lastFix = QDateTime::currentDateTime();
     if (useLocation()) {
@@ -432,10 +533,19 @@ void WeatherClient::onPosition(const QGeoPositionInfo &info)
 
 void WeatherClient::onPositionTimeout()
 {
-    const bool wasLocating = m_locating;
+    if (!m_locating)
+        return;
+    log("location: no GPS fix");
+    m_waitGps = false;
+    if (!m_waitNet)
+        noPosition();
+}
+
+// Neither the GPS nor the Wi-Fi lookup gave a position.
+void WeatherClient::noPosition()
+{
     m_locating = false;
-    if (wasLocating)
-        emit busyChanged();
+    emit busyChanged();
     log("location: no fix");
     if (!isGps(m_currentPlace))
         return;
@@ -596,8 +706,19 @@ bool WeatherClient::parseForecast(const QByteArray &json, QString *error)
         item["sun"] = tr("Sun %1–%2").arg(drise.value(i).toString().mid(11, 5), dset.value(i).toString().mid(11, 5));
         m_daily << item;
     }
+    m_timezone = root.value("timezone").toString();
     emit forecastChanged();
+    announcePlace();
     return true;
+}
+
+void WeatherClient::announcePlace()
+{
+    if (!hasPlace() || m_current.isEmpty())
+        return;
+    const QVariantMap p = m_places.at(m_currentPlace).toMap();
+    if (p.contains("lat"))
+        emit placeShown(p.value("lat").toDouble(), p.value("lon").toDouble(), m_timezone);
 }
 
 QString WeatherClient::shareText() const
