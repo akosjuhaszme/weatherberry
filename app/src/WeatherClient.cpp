@@ -9,6 +9,7 @@
 #include <QtCore/QtConcurrentRun>
 #include <bb/data/JsonDataAccess>
 #include <bb/system/Clipboard>
+#include <string.h>
 #include <wifi/wifi_service.h>
 
 static const char *kForecastHost = "api.open-meteo.com";
@@ -97,12 +98,16 @@ WeatherClient::WeatherClient(QObject *parent)
     , m_waitGps(false)
     , m_waitNet(false)
     , m_posJob(0)
+    , m_wifiTries(0)
+    , m_wifiSeen(-1)
+    , m_wifiSent(0)
     , m_forecastAgain(false)
     , m_imperial(false)
 {
     connect(&m_searchWatcher, SIGNAL(finished()), this, SLOT(onSearchDone()));
     connect(&m_forecastWatcher, SIGNAL(finished()), this, SLOT(onForecastDone()));
     connect(&m_posWatcher, SIGNAL(finished()), this, SLOT(onNetworkPosition()));
+    connect(&m_wifiRetry, SIGNAL(timeout()), this, SLOT(onWifiRetry()));
     connect(this, SIGNAL(placesChanged()), this, SLOT(announcePlace()));
     connect(&m_autoRefresh, SIGNAL(timeout()), this, SLOT(refresh()));
     m_autoRefresh.start(30 * 60 * 1000);
@@ -421,11 +426,20 @@ void WeatherClient::locate()
         m_gpsReason = tr("location services look switched off in the phone settings");
     }
     m_locating = true;
-    m_waitNet = locateByWifi();
-    if (!m_waitGps && !m_waitNet) {
-        noPosition();
+    double lat, lon;
+    if (knownWifiPosition(&lat, &lon)) {
+        log("location: this Wi-Fi is known from an earlier GPS fix");
+        gotPosition(lat, lon, 300);
+        if (m_gps)
+            m_gps->requestUpdate(45000); // in case the router has moved
         return;
     }
+    m_wifiTries = 0;
+    m_wifiSeen = -1;
+    m_wifiSent = 0;
+    m_waitNet = true;
+    locateByWifi();
+    m_wifiRetry.start(5000);
     // Meanwhile show the weather for the last known position.
     if (m_places.at(m_currentPlace).toMap().contains("lat"))
         startForecast();
@@ -437,19 +451,76 @@ void WeatherClient::locate()
     }
 }
 
+// BB10 has no call to start a Wi-Fi scan: apps can only read the system's latest list, and
+// while connected the system scans rarely. So keep looking until the GPS gives up as well.
+void WeatherClient::onWifiRetry()
+{
+    if (!m_locating) {
+        m_wifiRetry.stop();
+        return;
+    }
+    if (m_posJob)
+        return;
+    if (++m_wifiTries < 8) {
+        locateByWifi();
+        return;
+    }
+    m_wifiRetry.stop();
+    m_waitNet = false;
+    if (!m_waitGps)
+        noPosition();
+}
+
+static QString connectedWifi()
+{
+    uint8_t mac[WIFI_BSSID_ADDR_LEN];
+    memset(mac, 0, sizeof(mac));
+    if (wifi_station_connection_get_bssid(mac) != WIFI_SUCCESS || (mac[0] & 0x02))
+        return QString(); // a locally set address is often a phone hotspot, which moves
+    const QString hex = QString::fromLatin1(QByteArray((const char *)mac, 6).toHex());
+    return hex == "000000000000" ? QString() : hex;
+}
+
+// Where the connected Wi-Fi is, learned from a GPS fix made on it. Kept on the phone only.
+bool WeatherClient::knownWifiPosition(double *lat, double *lon)
+{
+    const QString id = connectedWifi();
+    const QStringList at = id.isEmpty() ? QStringList()
+                                        : m_settings.value("knownWifi").toMap().value(id).toString().split(' ');
+    if (at.size() != 2)
+        return false;
+    *lat = at.at(0).toDouble();
+    *lon = at.at(1).toDouble();
+    return true;
+}
+
+void WeatherClient::rememberWifi(double lat, double lon)
+{
+    const QString id = connectedWifi();
+    if (id.isEmpty())
+        return;
+    QVariantMap known = m_settings.value("knownWifi").toMap();
+    if (known.size() >= 100 && !known.contains(id))
+        known.erase(known.begin());
+    known[id] = QString("%1 %2").arg(lat, 0, 'f', 4).arg(lon, 0, 'f', 4);
+    m_settings.setValue("knownWifi", known);
+    log("location: remembered the position of this Wi-Fi");
+}
+
 // Indoors there is no GPS, and BB10's own network positioning no longer works. beaconDB
 // (free, no key) knows many Wi-Fi access points; a rough position is enough for weather.
-bool WeatherClient::locateByWifi()
+void WeatherClient::locateByWifi()
 {
     if (m_posJob)
-        return true; // still running from the last attempt
+        return; // still running from the last attempt
     QStringList points, local;
     wifi_scan_results_t *results = 0;
     wifi_scan_report_t report;
     int count = 0;
     const int rc = wifi_get_scan_results(&results, &report, &count);
     if (rc != WIFI_SUCCESS || !results) {
-        log(QString("location: Wi-Fi list not readable (code %1)").arg(rc));
+        if (m_wifiTries == 0)
+            log(QString("location: Wi-Fi list not readable (code %1)").arg(rc));
         m_wifiReason = tr("the list of nearby Wi-Fi networks cannot be read (is Wi-Fi on, and allowed for WeatherBerry?)");
     } else {
         for (int i = 1; i <= count && points.size() < 15; ++i) {
@@ -470,29 +541,34 @@ bool WeatherClient::locateByWifi()
         }
         wifi_free_scan_results(results);
     }
-    log(QString("location: %1 Wi-Fi networks seen, %2 usable, %3 with a local address")
-            .arg(count).arg(points.size()).arg(local.size()));
+    const int usable = points.size(), localCount = local.size();
     while (points.size() < 5 && !local.isEmpty())
         points << local.takeFirst();
+    if (rc == WIFI_SUCCESS && points.size() != m_wifiSeen)
+        log(QString("location: %1 Wi-Fi networks seen, %2 usable, %3 with a local address")
+                .arg(count).arg(usable).arg(localCount));
+    m_wifiSeen = points.size();
     if (points.size() < 2) { // beaconDB needs at least two
-        if (m_wifiReason.isEmpty())
-            m_wifiReason = tr("too few Wi-Fi networks nearby (%1, at least 2 needed)").arg(points.size());
-        return false;
+        if (rc == WIFI_SUCCESS && m_wifiSent == 0)
+            m_wifiReason = tr("the phone lists too few Wi-Fi networks (%1, at least 2 needed)").arg(points.size());
+        return;
     }
+    if (points.size() <= m_wifiSent)
+        return; // nothing new since the last lookup
     if (!allowNetworkPosition()) {
         log("location: daily limit of Wi-Fi lookups reached");
         m_wifiReason = tr("the daily limit of Wi-Fi lookups is reached");
-        return false;
+        return;
     }
     const QString body = "{\"considerIp\":false,\"fallbacks\":{\"ipf\":false,\"lacf\":false},\"wifiAccessPoints\":["
         + points.join(",") + "]}";
+    m_wifiSent = points.size();
     m_posJob = new Job;
     m_posJob->host = kPositionHost;
     m_posJob->path = "/v1/geolocate";
     m_posJob->body = toStd(body.toLatin1());
     m_posJob->seq = 0;
     m_posWatcher.setFuture(QtConcurrent::run(&WeatherClient::runJob, m_posJob));
-    return true;
 }
 
 // beaconDB is run by volunteers: at most 50 lookups a day.
@@ -515,7 +591,6 @@ void WeatherClient::onNetworkPosition()
         return;
     const TlsHttpResult r = job->result;
     delete job;
-    m_waitNet = false;
     if (!m_locating)
         return; // the GPS was faster
     bb::data::JsonDataAccess jda;
@@ -533,27 +608,31 @@ void WeatherClient::onNetworkPosition()
     else
         m_wifiReason = tr("the Wi-Fi lookup failed (%1)")
                            .arg(r.error.empty() ? QString("HTTP %1").arg(r.status) : QString::fromUtf8(r.error.c_str()));
-    if (!m_waitGps)
-        noPosition();
+    // onWifiRetry goes on: a later list may hold more networks.
 }
 
 void WeatherClient::onPosition(const QGeoPositionInfo &info)
 {
-    if (!m_locating)
-        return;
+    // Also taken after the search ended: a real fix is better than any guess.
     if (!info.coordinate().isValid()) {
         onPositionTimeout();
         return;
     }
     const int acc = info.hasAttribute(QGeoPositionInfo::HorizontalAccuracy)
         ? int(info.attribute(QGeoPositionInfo::HorizontalAccuracy)) : -1;
+    if (acc > 0 && acc <= 500)
+        rememberWifi(info.coordinate().latitude(), info.coordinate().longitude());
     gotPosition(info.coordinate().latitude(), info.coordinate().longitude(), acc);
 }
 
 void WeatherClient::gotPosition(double lat, double lon, int acc)
 {
+    if (!useLocation() && !m_locating)
+        return;
     m_locating = false;
     m_waitGps = false;
+    m_waitNet = false;
+    m_wifiRetry.stop();
     emit busyChanged();
     log(QString("location: fix, accuracy %1 m").arg(acc)); // no coordinates in the log
     m_lastFix = QDateTime::currentDateTime();
@@ -591,6 +670,7 @@ void WeatherClient::onPositionTimeout()
 void WeatherClient::noPosition()
 {
     m_locating = false;
+    m_wifiRetry.stop();
     emit busyChanged();
     if (!useLocation())
         return;
