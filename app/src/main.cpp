@@ -23,7 +23,8 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     AlertClient alerts;
     QObject::connect(&alerts, SIGNAL(logLine(QString)), &weather, SLOT(log(QString)));
     QObject::connect(&weather, SIGNAL(placeShown(double, double, QString)), &alerts, SLOT(setPlace(double, double, QString)));
-    weather.announcePlace(); // the cached forecast was read before the connection existed
+    QObject::connect(&weather, SIGNAL(placeUnknown()), &alerts, SLOT(clearPlace()));
+    weather.announcePlace(); // the place was chosen before the connection existed
     QmlDocument *qml = QmlDocument::create("asset:///main.qml").parent(&app);
     qml->setContextProperty("_weather", &weather);
     qml->setContextProperty("_alerts", &alerts);

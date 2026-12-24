@@ -139,7 +139,6 @@ TabbedPane {
                     ActionItem {
                         title: qsTr("Weather warnings")
                         ActionBar.placement: ActionBarPlacement.InOverflow
-                        enabled: _alerts.available
                         onTriggered: app.push(alertsPageDefinition.createObject())
                     },
                     ActionItem {
@@ -210,7 +209,7 @@ TabbedPane {
 
                         // Official warnings (HungaroMet), only for places in Hungary
                         Container {
-                            visible: _weather.hasPlace && _alerts.available && _alerts.level >= 0 && app.dayInfo("text") != ""
+                            visible: _weather.hasPlace && _alerts.available && _alerts.level >= 0
                             horizontalAlignment: HorizontalAlignment.Fill
                             topMargin: ui.du(1)
                             topPadding: ui.du(1)
@@ -240,6 +239,15 @@ TabbedPane {
                             text: _weather.status
                             visible: _weather.status != ""
                             multiline: true
+                            textStyle.color: Color.White
+                            horizontalAlignment: HorizontalAlignment.Center
+                        }
+
+                        Label {
+                            text: _weather.locationNote
+                            visible: _weather.locationNote != ""
+                            multiline: true
+                            textStyle.base: SystemDefaults.TextStyles.SmallText
                             textStyle.color: Color.White
                             horizontalAlignment: HorizontalAlignment.Center
                         }

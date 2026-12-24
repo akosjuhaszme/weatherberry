@@ -14,6 +14,7 @@
 static const char *kHost = "odp.met.hu";
 static const char *kDir = "/weather/warnings/";
 static const char *kCaFile = "app/native/assets/cacert.pem";
+static const double kNearTownKm = 8; // used only while the time zone of a place is unknown
 static const int kCheckMinutes = 10;  // alarms are issued for the next 0-3 hours
 static const int kStaleMinutes = 45;  // older than this counts as "could not be checked"
 
@@ -90,6 +91,7 @@ AlertClient::AlertClient(QObject *parent)
     , m_level(-1)
     , m_job(0)
 {
+    m_reason = tr("No place is shown yet. Add a place, or wait until My location is found.");
     connect(&m_watcher, SIGNAL(finished()), this, SLOT(onDone()));
     connect(&m_timer, SIGNAL(timeout()), this, SLOT(onTimer()));
     m_timer.start(60 * 1000);
@@ -98,16 +100,30 @@ AlertClient::AlertClient(QObject *parent)
 void AlertClient::setPlace(double lat, double lon, const QString &timezone)
 {
     int district = 0, county = 0;
-    if (timezone == "Europe/Budapest") { // Open-Meteo's own answer for the point = it is in Hungary
-        county = kTowns[nearest(kTowns, lat, lon, 0)].code;
+    const AreaPoint &town = kTowns[nearest(kTowns, lat, lon, 0)];
+    // Open-Meteo's own time zone for the point tells the country; until it is known, the distance does.
+    const double y = (town.lat - lat) * 111.2, x = (town.lon - lon) * 111.2 * cos(lat * 3.14159265358979 / 180.0);
+    if (timezone == "Europe/Budapest" || (timezone.isEmpty() && x * x + y * y < kNearTownKm * kNearTownKm)) {
+        county = town.code;
         district = kDistrictSeats[nearest(kDistrictSeats, lat, lon, county)].code;
     }
+    if (district != m_district || !m_reason.isEmpty())
+        emit logLine(QString("warnings: time zone %1, area %2").arg(timezone.isEmpty() ? "unknown" : timezone).arg(district));
+    m_reason = district > 0 ? QString()
+                            : tr("Warnings are only available for places in Hungary (source: HungaroMet). This place is outside Hungary.");
     m_district = district;
     m_county = county == 1 ? 13 : county; // the county files list Budapest under Pest
     if (m_job || !available())
         evaluate();
     else
         onTimer(); // checks now if it is due, else evaluates
+}
+
+void AlertClient::clearPlace()
+{
+    m_district = m_county = 0;
+    m_reason = tr("No place is shown yet. Add a place, or wait until My location is found.");
+    evaluate();
 }
 
 void AlertClient::onTimer()

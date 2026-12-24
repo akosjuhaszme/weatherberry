@@ -12,7 +12,7 @@ Page {
             title: qsTr("Refresh")
             imageSource: "asset:///images/ic_refresh.png"
             ActionBar.placement: ActionBarPlacement.OnBar
-            enabled: !_alerts.busy
+            enabled: _alerts.available && !_alerts.busy
             onTriggered: _alerts.refresh()
         }
     ]
@@ -57,6 +57,17 @@ Page {
     ScrollView {
         Container {
             Container {
+                visible: _alerts.reason != ""
+                leftPadding: ui.du(2)
+                rightPadding: ui.du(2)
+                topPadding: ui.du(2)
+                bottomPadding: ui.du(2)
+                Label {
+                    text: _alerts.reason
+                    multiline: true
+                }
+            }
+            Container {
                 id: sectionList
             }
             Container {
@@ -71,6 +82,7 @@ Page {
                 }
                 Label {
                     text: _alerts.areaText
+                    visible: _alerts.areaText != ""
                     multiline: true
                     textStyle.base: SystemDefaults.TextStyles.SmallText
                 }

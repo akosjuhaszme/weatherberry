@@ -46,7 +46,12 @@ Page {
                 }
             }
             Label {
-                text: qsTr("Uses the phone's position (needs the Location permission and location services on). If there is no fix, the last known position or your next saved place is shown. The position is not saved in the log.")
+                text: _weather.locationNote
+                visible: _weather.locationNote != ""
+                multiline: true
+            }
+            Label {
+                text: qsTr("Uses GPS, and indoors the nearby Wi-Fi networks (needs the Location and Wi-Fi permissions and location services on). If there is no fix, the last known position or your next saved place is shown. The position is not saved in the log.")
                 multiline: true
                 textStyle.base: SystemDefaults.TextStyles.SmallText
             }
