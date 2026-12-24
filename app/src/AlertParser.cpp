@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 #include "AlertParser.h"
 
-#include <cstdarg> // BB10's zlib.h uses std::va_list without including it
 #include <ctype.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <utility>
+#ifdef __QNXNTO__
+namespace std { using ::va_list; } // BB10's zlib.h wants std::va_list, its <cstdarg> lacks it
+#endif
 #include <zlib.h>
 
 namespace {
