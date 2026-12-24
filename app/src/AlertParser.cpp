@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "AlertParser.h"
 
+#include <cstdarg> // BB10's zlib.h uses std::va_list without including it
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
