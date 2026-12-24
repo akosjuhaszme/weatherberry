@@ -11,6 +11,9 @@
 #include <QTimer>
 #include <QDateTime>
 #include <QtLocationSubset/QGeoPositionInfoSource>
+#include <QtLocationSubset/QGeoPositionInfo>
+using QtMobilitySubset::QGeoPositionInfo;
+using QtMobilitySubset::QGeoPositionInfoSource;
 #include <QVariantList>
 #include <QVariantMap>
 
