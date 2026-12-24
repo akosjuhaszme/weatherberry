@@ -2,7 +2,7 @@
 
 Native BlackBerry 10 (Cascades) weather app. Small and keyless: forecasts come from [Open-Meteo.com](https://open-meteo.com/) (free for non-commercial use, data under CC BY 4.0), no account or API key.
 
-Status: **0.1.0 alpha**
+Status: **0.2.0 alpha**
 - Search a city or town and save several places; tap one to show it, hold to remove.
 - Current conditions (temperature, feels like, wind, humidity, precipitation), the next 24 hours and 7 days.
 - The last forecast is shown at once on start (also offline) and refreshed every 30 minutes while the app runs.

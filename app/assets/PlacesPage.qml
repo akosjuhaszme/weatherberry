@@ -30,6 +30,23 @@ Page {
                 onClicked: _weather.search(searchField.text)
             }
         }
+        Container {
+            topPadding: ui.du(1)
+            layout: StackLayout {
+                orientation: LayoutOrientation.LeftToRight
+            }
+            Label {
+                text: qsTr("My location (phone position)")
+                verticalAlignment: VerticalAlignment.Center
+                layoutProperties: StackLayoutProperties {
+                    spaceQuota: 1
+                }
+            }
+            ToggleButton {
+                checked: _weather.useLocation
+                onCheckedChanged: _weather.useLocation = checked
+            }
+        }
         Label {
             text: _weather.status
             visible: _weather.status != ""
@@ -58,7 +75,7 @@ Page {
             onTriggered: {
                 _weather.addSearchResult(indexPath[0]);
                 searchField.text = "";
-                nav.pop();
+                app.pop();
             }
         }
         Header {
@@ -94,7 +111,7 @@ Page {
             }
             onTriggered: {
                 _weather.selectPlace(indexPath[0]);
-                nav.pop();
+                app.pop();
             }
         }
     }

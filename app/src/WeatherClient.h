@@ -9,6 +9,11 @@
 #include <QSettings>
 #include <QStringList>
 #include <QTimer>
+#include <QDateTime>
+#include <QtLocationSubset/QGeoPositionInfoSource>
+#include <QtLocationSubset/QGeoPositionInfo>
+using QtMobilitySubset::QGeoPositionInfo;
+using QtMobilitySubset::QGeoPositionInfoSource;
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -32,6 +37,11 @@ class WeatherClient : public QObject
     // Each: { day, max, min, icon, text, precip, sun }
     Q_PROPERTY(QVariantList daily READ daily NOTIFY forecastChanged)
     Q_PROPERTY(QString logText READ logText NOTIFY logChanged)
+    // "My location" (phone position) as the first place.
+    Q_PROPERTY(bool useLocation READ useLocation WRITE setUseLocation NOTIFY placesChanged)
+    Q_PROPERTY(int placeIndex READ placeIndex NOTIFY placesChanged)
+    Q_PROPERTY(int placeCount READ placeCount NOTIFY placesChanged)
+    Q_PROPERTY(bool imperial READ imperial WRITE setImperial NOTIFY unitsChanged)
 
 public:
     explicit WeatherClient(QObject *parent = 0);
@@ -46,6 +56,12 @@ public:
     QVariantList hourly() const { return m_hourly; }
     QVariantList daily() const { return m_daily; }
     QString logText() const { return m_log.join("\n"); }
+    bool useLocation() const;
+    void setUseLocation(bool on);
+    int placeIndex() const { return m_currentPlace; }
+    int placeCount() const { return m_places.size(); }
+    bool imperial() const { return m_imperial; }
+    void setImperial(bool on);
 
     Q_INVOKABLE void search(const QString &name);
     Q_INVOKABLE void addSearchResult(int index);
@@ -53,6 +69,9 @@ public:
     Q_INVOKABLE void removePlace(int index);
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool copyLog();
+    // Swipe: +1 next place, -1 previous place (wraps around).
+    Q_INVOKABLE void stepPlace(int dir);
+    Q_INVOKABLE QString shareText() const;
 
 Q_SIGNALS:
     void busyChanged();
@@ -61,10 +80,13 @@ Q_SIGNALS:
     void searchChanged();
     void forecastChanged();
     void logChanged();
+    void unitsChanged();
 
 private Q_SLOTS:
     void onSearchDone();
     void onForecastDone();
+    void onPosition(const QGeoPositionInfo &info);
+    void onPositionTimeout();
 
 private:
     struct Job {
@@ -79,6 +101,10 @@ private:
     void log(const QString &line);
     void savePlaces();
     bool parseForecast(const QByteArray &json, QString *error);
+    bool isGps(int index) const;
+    void startForecast();
+    void locate();
+    void clearForecast();
 
     QSettings m_settings;
     QVariantList m_places;          // { name, detail, lat, lon }
@@ -95,6 +121,10 @@ private:
     QFutureWatcher<void> m_searchWatcher;
     QFutureWatcher<void> m_forecastWatcher;
     QTimer m_autoRefresh;
+    QGeoPositionInfoSource *m_gps;
+    bool m_locating;
+    QDateTime m_lastFix;
+    bool m_imperial;
 };
 
 #endif
