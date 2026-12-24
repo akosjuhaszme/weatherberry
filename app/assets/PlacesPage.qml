@@ -69,6 +69,7 @@ Page {
                     StandardListItem {
                         title: ListItemData.name
                         description: ListItemData.detail
+                        status: ListItemData.people
                     }
                 }
             ]
