@@ -19,6 +19,8 @@ class AlertClient : public QObject
     // The shown place is in Hungary, so warnings exist for it.
     Q_PROPERTY(bool available READ available NOTIFY changed)
     // -1 no bar, 0 neutral bar (unknown level or check failed), 1 yellow, 2 orange, 3 red
+    // Why there are no warnings to show; empty when available.
+    Q_PROPERTY(QString reason READ reason NOTIFY changed)
     Q_PROPERTY(int level READ level NOTIFY changed)
     Q_PROPERTY(QString barText READ barText NOTIFY changed)
     // Page: { title, body, level }
@@ -31,6 +33,7 @@ public:
     explicit AlertClient(QObject *parent = 0);
 
     bool available() const { return m_district > 0; }
+    QString reason() const { return m_reason; }
     int level() const { return m_level; }
     QString barText() const { return m_barText; }
     QVariantList sections() const { return m_sections; }
@@ -42,6 +45,7 @@ public:
 
 public Q_SLOTS:
     void setPlace(double lat, double lon, const QString &timezone);
+    void clearPlace();
 
 Q_SIGNALS:
     void changed();
@@ -66,7 +70,7 @@ private:
 
     int m_district, m_county; // area codes; 0 = not in Hungary or no place yet
     int m_level;
-    QString m_barText, m_areaText, m_checkedText;
+    QString m_reason, m_barText, m_areaText, m_checkedText;
     QVariantList m_sections;
     std::string m_files[FeedCount];
     AlertDoc m_docs[Text];

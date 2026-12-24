@@ -39,6 +39,8 @@ class WeatherClient : public QObject
     Q_PROPERTY(QString logText READ logText NOTIFY logChanged)
     // "My location" (phone position) as the first place.
     Q_PROPERTY(bool useLocation READ useLocation WRITE setUseLocation NOTIFY placesChanged)
+    // Why "My location" has no new position; empty when it has one.
+    Q_PROPERTY(QString locationNote READ locationNote NOTIFY locationNoteChanged)
     Q_PROPERTY(int placeIndex READ placeIndex NOTIFY placesChanged)
     Q_PROPERTY(int placeCount READ placeCount NOTIFY placesChanged)
     Q_PROPERTY(bool imperial READ imperial WRITE setImperial NOTIFY unitsChanged)
@@ -58,6 +60,7 @@ public:
     QString logText() const { return m_log.join("\n"); }
     bool useLocation() const;
     void setUseLocation(bool on);
+    QString locationNote() const { return m_locationNote; }
     int placeIndex() const { return m_currentPlace; }
     int placeCount() const { return m_places.size(); }
     bool imperial() const { return m_imperial; }
@@ -72,7 +75,6 @@ public:
     // Swipe: +1 next place, -1 previous place (wraps around).
     Q_INVOKABLE void stepPlace(int dir);
     Q_INVOKABLE QString shareText() const;
-    void announcePlace(); // emits placeShown again
 
 Q_SIGNALS:
     void busyChanged();
@@ -82,11 +84,14 @@ Q_SIGNALS:
     void forecastChanged();
     void logChanged();
     void unitsChanged();
-    // A forecast is shown for this point (for the warnings).
+    void locationNoteChanged();
+    // The selected place, for the warnings. timezone is empty until a forecast or search told it.
     void placeShown(double lat, double lon, const QString &timezone);
+    void placeUnknown(); // no place, or My location without a position
 
 public Q_SLOTS:
     void log(const QString &line);
+    void announcePlace(); // emits placeShown or placeUnknown
 
 private Q_SLOTS:
     void onNetworkPosition();
@@ -114,6 +119,7 @@ private:
     bool allowNetworkPosition();
     void gotPosition(double lat, double lon, int accuracy);
     void noPosition();
+    void setLocationNote(const QString &note);
     void clearForecast();
 
     QSettings m_settings;
@@ -135,7 +141,8 @@ private:
     bool m_locating, m_waitGps, m_waitNet; // m_locating = at least one source may still answer
     Job *m_posJob;
     QFutureWatcher<void> m_posWatcher;
-    QString m_timezone;
+    bool m_forecastAgain; // the position changed while a forecast was loading
+    QString m_locationNote, m_gpsReason, m_wifiReason;
     QDateTime m_lastFix;
     bool m_imperial;
 };
