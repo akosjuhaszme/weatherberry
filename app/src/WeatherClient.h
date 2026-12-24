@@ -95,6 +95,7 @@ public Q_SLOTS:
 
 private Q_SLOTS:
     void onNetworkPosition();
+    void onWifiRetry();
     void onSearchDone();
     void onForecastDone();
     void onPosition(const QGeoPositionInfo &info);
@@ -115,7 +116,9 @@ private:
     bool isGps(int index) const;
     void startForecast();
     void locate();
-    bool locateByWifi();
+    void locateByWifi();
+    bool knownWifiPosition(double *lat, double *lon);
+    void rememberWifi(double lat, double lon);
     bool allowNetworkPosition();
     void gotPosition(double lat, double lon, int accuracy);
     void noPosition();
@@ -141,6 +144,10 @@ private:
     bool m_locating, m_waitGps, m_waitNet; // m_locating = at least one source may still answer
     Job *m_posJob;
     QFutureWatcher<void> m_posWatcher;
+    QTimer m_wifiRetry;  // re-reads the Wi-Fi list while locating
+    int m_wifiTries;
+    int m_wifiSeen;      // networks in the last list, for the log
+    int m_wifiSent;      // networks in the last lookup of this attempt, 0 = none yet
     bool m_forecastAgain; // the position changed while a forecast was loading
     QString m_locationNote, m_gpsReason, m_wifiReason;
     QDateTime m_lastFix;
