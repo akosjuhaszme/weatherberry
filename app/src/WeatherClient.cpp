@@ -88,6 +88,9 @@ WeatherClient::WeatherClient(QObject *parent)
     , m_searchJob(0)
     , m_forecastJob(0)
     , m_seq(0)
+    , m_gps(0)
+    , m_locating(false)
+    , m_imperial(false)
 {
     connect(&m_searchWatcher, SIGNAL(finished()), this, SLOT(onSearchDone()));
     connect(&m_forecastWatcher, SIGNAL(finished()), this, SLOT(onForecastDone()));
@@ -96,6 +99,7 @@ WeatherClient::WeatherClient(QObject *parent)
 
     log(QString("WeatherBerry %1 started").arg(QCoreApplication::applicationVersion()));
     m_places = m_settings.value("places").toList();
+    m_imperial = m_settings.value("units/imperial", false).toBool();
     m_currentPlace = m_settings.value("currentPlace", m_places.isEmpty() ? -1 : 0).toInt();
     if (m_currentPlace >= m_places.size())
         m_currentPlace = m_places.isEmpty() ? -1 : 0;
@@ -298,21 +302,181 @@ void WeatherClient::removePlace(int index)
 
 void WeatherClient::refresh()
 {
+    if (!hasPlace() || m_forecastJob || m_locating)
+        return;
+    if (isGps(m_currentPlace)) {
+        const bool fresh = m_lastFix.isValid() && m_lastFix.secsTo(QDateTime::currentDateTime()) < 10 * 60;
+        if (!fresh) {
+            locate();
+            return;
+        }
+    }
+    startForecast();
+}
+
+void WeatherClient::startForecast()
+{
     if (!hasPlace() || m_forecastJob)
         return;
     const QVariantMap p = m_places.at(m_currentPlace).toMap();
-    const QString path = QString("/v1/forecast?latitude=%1&longitude=%2"
+    if (isGps(m_currentPlace) && !p.contains("lat")) {
+        setStatus(tr("No position yet. Swipe to a saved place or try Refresh outdoors."));
+        return;
+    }
+    QString path = QString("/v1/forecast?latitude=%1&longitude=%2"
                                  "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,"
                                  "precipitation,weather_code,wind_speed_10m,wind_direction_10m"
-                                 "&hourly=temperature_2m,weather_code,precipitation_probability,is_day"
+                                 "&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,is_day"
                                  "&daily=weather_code,temperature_2m_max,temperature_2m_min,"
-                                 "precipitation_probability_max,precipitation_sum,sunrise,sunset"
+                                 "precipitation_probability_max,precipitation_sum,sunrise,sunset,wind_speed_10m_max"
                                  "&timezone=auto&forecast_days=7")
                              .arg(p.value("lat").toDouble(), 0, 'f', 4)
                              .arg(p.value("lon").toDouble(), 0, 'f', 4);
+    if (m_imperial)
+        path += "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch";
     setStatus(m_current.isEmpty() ? tr("Loading the forecast…") : QString());
     m_forecastJob = startJob(kForecastHost, path, &m_forecastWatcher);
     m_forecastJob->seq = m_currentPlace;
+}
+
+// ---- Phone position ----
+
+bool WeatherClient::isGps(int index) const
+{
+    return index >= 0 && index < m_places.size() && m_places.at(index).toMap().value("gps").toBool();
+}
+
+bool WeatherClient::useLocation() const
+{
+    return isGps(0);
+}
+
+void WeatherClient::setUseLocation(bool on)
+{
+    if (on == useLocation())
+        return;
+    if (on) {
+        QVariantMap p;
+        p["name"] = tr("My location");
+        p["detail"] = tr("Phone position");
+        p["gps"] = true;
+        m_places.prepend(p);
+        m_currentPlace = 0;
+        m_lastFix = QDateTime();
+        log("location: on");
+    } else {
+        m_places.removeAt(0);
+        m_currentPlace = m_places.isEmpty() ? -1 : (m_currentPlace > 0 ? m_currentPlace - 1 : 0);
+        log("location: off");
+    }
+    savePlaces();
+    clearForecast();
+    emit placesChanged();
+    if (hasPlace())
+        refresh();
+}
+
+void WeatherClient::locate()
+{
+    if (!m_gps) {
+        m_gps = QGeoPositionInfoSource::createDefaultSource(this);
+        if (m_gps) {
+            m_gps->setPreferredPositioningMethods(QGeoPositionInfoSource::AllPositioningMethods);
+            connect(m_gps, SIGNAL(positionUpdated(const QGeoPositionInfo &)), this, SLOT(onPosition(const QGeoPositionInfo &)));
+            connect(m_gps, SIGNAL(updateTimeout()), this, SLOT(onPositionTimeout()));
+        }
+    }
+    if (!m_gps) {
+        log("location: no position source (permission?)");
+        onPositionTimeout();
+        return;
+    }
+    if (!m_gps->property("locationServicesEnabled").toBool())
+        log("location: location services look disabled in the phone settings");
+    m_locating = true;
+    emit busyChanged();
+    setStatus(tr("Finding your position…"));
+    log("location: requesting a fix");
+    m_gps->requestUpdate(45000);
+}
+
+void WeatherClient::onPosition(const QGeoPositionInfo &info)
+{
+    if (!m_locating)
+        return;
+    m_locating = false;
+    emit busyChanged();
+    if (!info.coordinate().isValid()) {
+        onPositionTimeout();
+        return;
+    }
+    const double lat = info.coordinate().latitude();
+    const double lon = info.coordinate().longitude();
+    const int acc = info.hasAttribute(QGeoPositionInfo::HorizontalAccuracy)
+        ? int(info.attribute(QGeoPositionInfo::HorizontalAccuracy)) : -1;
+    log(QString("location: fix, accuracy %1 m").arg(acc)); // no coordinates in the log
+    m_lastFix = QDateTime::currentDateTime();
+    if (useLocation()) {
+        QVariantMap p = m_places.at(0).toMap();
+        p["lat"] = lat;
+        p["lon"] = lon;
+        p["detail"] = acc > 0 ? tr("Phone position (±%1 m)").arg(acc) : tr("Phone position");
+        m_places[0] = p;
+        savePlaces();
+        emit placesChanged();
+    }
+    setStatus(QString());
+    if (isGps(m_currentPlace))
+        startForecast();
+}
+
+void WeatherClient::onPositionTimeout()
+{
+    const bool wasLocating = m_locating;
+    m_locating = false;
+    if (wasLocating)
+        emit busyChanged();
+    log("location: no fix");
+    if (!isGps(m_currentPlace))
+        return;
+    if (m_places.at(m_currentPlace).toMap().contains("lat")) {
+        setStatus(tr("No new position; showing the last known one."));
+        startForecast();
+    } else if (m_places.size() > 1) {
+        setStatus(tr("No position; showing your next saved place."));
+        stepPlace(1);
+    } else {
+        setStatus(tr("No position. Check that location is on, or add a place."));
+    }
+}
+
+void WeatherClient::stepPlace(int dir)
+{
+    if (m_places.size() < 2)
+        return;
+    const int n = m_places.size();
+    selectPlace(((m_currentPlace + dir) % n + n) % n);
+}
+
+void WeatherClient::clearForecast()
+{
+    m_current.clear();
+    m_hourly.clear();
+    m_daily.clear();
+    emit forecastChanged();
+}
+
+void WeatherClient::setImperial(bool on)
+{
+    if (on == m_imperial)
+        return;
+    m_imperial = on;
+    m_settings.setValue("units/imperial", on);
+    m_settings.remove("cache/json");
+    log(on ? "units: imperial" : "units: metric");
+    emit unitsChanged();
+    clearForecast();
+    refresh();
 }
 
 void WeatherClient::onForecastDone()
@@ -363,11 +527,15 @@ bool WeatherClient::parseForecast(const QByteArray &json, QString *error)
     m_current["temp"] = num(cur.value("temperature_2m")) + "°";
     m_current["feels"] = tr("Feels like %1°").arg(num(cur.value("apparent_temperature")));
     m_current["text"] = codeText(code);
+    m_current["tempValue"] = num(cur.value("temperature_2m"));
+    m_current["unit"] = m_imperial ? "°F" : "°C";
+    m_current["feelsValue"] = num(cur.value("apparent_temperature")) + "°";
     m_current["icon"] = codeIcon(code, day);
     m_current["humidity"] = tr("Humidity %1%").arg(num(cur.value("relative_humidity_2m")));
-    m_current["wind"] = tr("Wind %1 km/h %2").arg(num(cur.value("wind_speed_10m")))
+    m_current["wind"] = tr("Wind %1 %2 %3").arg(num(cur.value("wind_speed_10m")), m_imperial ? "mph" : "km/h")
                             .arg(compass(cur.value("wind_direction_10m").toDouble()));
-    m_current["precip"] = tr("Precipitation %1 mm").arg(num(cur.value("precipitation"), 1));
+    m_current["precip"] = m_imperial ? tr("Precipitation %1 in").arg(num(cur.value("precipitation"), 2))
+                                     : tr("Precipitation %1 mm").arg(num(cur.value("precipitation"), 1));
     m_current["updated"] = tr("Updated %1 (local time there)").arg(nowText.mid(11, 5));
 
     const QVariantMap h = root.value("hourly").toMap();
@@ -376,6 +544,7 @@ bool WeatherClient::parseForecast(const QByteArray &json, QString *error)
     const QVariantList hcode = h.value("weather_code").toList();
     const QVariantList hprob = h.value("precipitation_probability").toList();
     const QVariantList hday = h.value("is_day").toList();
+    const QVariantList hfeel = h.value("apparent_temperature").toList();
     const QString hourNow = nowText.left(13); // "yyyy-MM-ddThh"
     int start = 0;
     for (int i = 0; i < ht.size(); ++i)
@@ -384,10 +553,13 @@ bool WeatherClient::parseForecast(const QByteArray &json, QString *error)
             break;
         }
     m_hourly.clear();
-    for (int i = start; i < ht.size() && i < start + 24; ++i) {
+    for (int i = start; i < ht.size() && i < start + 48; ++i) {
         QVariantMap item;
         item["time"] = i == start ? tr("Now") : ht.at(i).toString().mid(11, 5);
         item["temp"] = num(htemp.value(i)) + "°";
+        item["feels"] = num(hfeel.value(i)) + "°";
+        item["date"] = QDate::fromString(ht.at(i).toString().left(10), "yyyy-MM-dd").toString("ddd d");
+        item["text"] = codeText(hcode.value(i).toInt());
         item["icon"] = codeIcon(hcode.value(i).toInt(), hday.value(i).toInt() != 0);
         const int prob = hprob.value(i).toInt();
         item["precip"] = prob > 0 ? QString("%1%").arg(prob) : QString();
@@ -403,6 +575,7 @@ bool WeatherClient::parseForecast(const QByteArray &json, QString *error)
     const QVariantList dsum = d.value("precipitation_sum").toList();
     const QVariantList drise = d.value("sunrise").toList();
     const QVariantList dset = d.value("sunset").toList();
+    const QVariantList dwind = d.value("wind_speed_10m_max").toList();
     m_daily.clear();
     for (int i = 0; i < dt.size(); ++i) {
         const QDate date = QDate::fromString(dt.at(i).toString(), "yyyy-MM-dd");
@@ -414,11 +587,30 @@ bool WeatherClient::parseForecast(const QByteArray &json, QString *error)
         item["text"] = codeText(dcode.value(i).toInt());
         const int prob = dprob.value(i).toInt();
         const double sum = dsum.value(i).toDouble();
-        item["precip"] = sum > 0.05 ? tr("%1% · %2 mm").arg(prob).arg(QString::number(sum, 'f', 1))
+        item["short"] = i == 0 ? tr("Today") : date.toString("ddd");
+        item["rise"] = drise.value(i).toString().mid(11, 5);
+        item["set"] = dset.value(i).toString().mid(11, 5);
+        item["wind"] = tr("Wind up to %1 %2").arg(num(dwind.value(i)), m_imperial ? "mph" : "km/h");
+        item["precip"] = sum > 0.05 ? tr("%1% · %2 %3").arg(prob).arg(QString::number(sum, 'f', m_imperial ? 2 : 1)).arg(m_imperial ? "in" : "mm")
                                     : (prob > 0 ? QString("%1%").arg(prob) : QString());
         item["sun"] = tr("Sun %1–%2").arg(drise.value(i).toString().mid(11, 5), dset.value(i).toString().mid(11, 5));
         m_daily << item;
     }
     emit forecastChanged();
     return true;
+}
+
+QString WeatherClient::shareText() const
+{
+    if (!hasPlace() || m_current.isEmpty())
+        return QString();
+    QString t = QString("%1: %2%3, %4. %5. %6.")
+                    .arg(placeName(), m_current.value("tempValue").toString(), m_current.value("unit").toString(),
+                         m_current.value("text").toString(), m_current.value("feels").toString(),
+                         m_current.value("wind").toString());
+    if (!m_daily.isEmpty()) {
+        const QVariantMap d = m_daily.at(0).toMap();
+        t += " " + tr("Today %1 / %2.").arg(d.value("max").toString(), d.value("min").toString());
+    }
+    return t + " (WeatherBerry, data: Open-Meteo.com)";
 }

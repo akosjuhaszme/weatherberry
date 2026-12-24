@@ -25,4 +25,4 @@ qt4_wrap_cpp(MOC_SOURCES src/WeatherClient.h)
 add_executable(weatherberry src/main.cpp src/WeatherClient.cpp src/TlsHttp.cpp ${MOC_SOURCES})
 target_include_directories(weatherberry PRIVATE src)
 target_link_libraries(weatherberry PRIVATE
-    bbcascades bbsystem bbdata bb QtDeclarative QtScript QtSvg QtSql QtXmlPatterns QtGui QtNetwork mbedtls_bundled socket QtCore)
+    bbcascades bbsystem bbdata bb QtDeclarative QtScript QtSvg QtSql QtXmlPatterns QtGui QtNetwork QtLocationSubset mbedtls_bundled socket QtCore)
