@@ -144,6 +144,7 @@ private:
     bool m_locating, m_waitGps, m_waitNet; // m_locating = at least one source may still answer
     Job *m_posJob;
     QFutureWatcher<void> m_posWatcher;
+    bool m_gpsLong;      // the 5-minute GPS request after the first 45 seconds is running
     QTimer m_wifiRetry;  // re-reads the Wi-Fi list while locating
     int m_wifiTries;
     int m_wifiSeen;      // networks in the last list, for the log
