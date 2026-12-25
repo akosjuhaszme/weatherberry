@@ -3,6 +3,7 @@
 #define ALERTCLIENT_H
 
 #include "AlertParser.h"
+#include "HungaroMet.h"
 #include "MeteoAlarm.h"
 
 #include <QByteArray>
@@ -65,15 +66,10 @@ private Q_SLOTS:
     void onTimer();
 
 private:
-    enum { Now, Today, Tomorrow, Text, FeedCount };
-    struct Feed {
-        std::string file;  // newest file name on the server
-        std::string body;  // its unpacked content; empty = not fetched again (file unchanged)
-        std::string error;
-    };
+    enum { Now = MetNow, Today = MetToday, Tomorrow = MetTomorrow, Text = MetText, FeedCount = MetFeedCount };
     typedef std::map<std::string, MaCap> Caps; // by address; a warning never changes under its address
     struct Job {
-        Feed feeds[FeedCount]; // in: file names already known
+        MetFile feeds[FeedCount]; // in: file names already known
         // MeteoAlarm only (country != 0)
         const MaCountry *country;
         QDateTime started;

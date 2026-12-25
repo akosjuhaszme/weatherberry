@@ -2,6 +2,7 @@
 import bb.cascades 1.4
 
 Page {
+    onCreationCompleted: _background.reload()
     titleBar: TitleBar {
         title: qsTr("Settings")
     }
@@ -59,6 +60,41 @@ Page {
                 text: qsTr("Swipe left or right on the weather to move between your places.")
                 multiline: true
                 textStyle.base: SystemDefaults.TextStyles.SmallText
+            }
+            Header {
+                title: qsTr("Warning notifications")
+            }
+            DropDown {
+                title: qsTr("Check in the background")
+                selectedIndex: _background.minutes == 0 ? 0 : (_background.minutes == 30 ? 2 : 1)
+                onSelectedValueChanged: _background.minutes = selectedValue
+                Option {
+                    text: qsTr("Off")
+                    value: 0
+                }
+                Option {
+                    text: qsTr("Every hour")
+                    value: 60
+                }
+                Option {
+                    text: qsTr("Every 30 minutes")
+                    value: 30
+                }
+            }
+            Label {
+                text: qsTr("New HungaroMet warnings for the chosen place appear in the Hub, also while the app is closed. Places outside Hungary are only checked while the app is open. Checks can be late: do not rely on them alone for your safety.")
+                multiline: true
+                textStyle.base: SystemDefaults.TextStyles.SmallText
+            }
+            Label {
+                text: _background.lastCheck
+                multiline: true
+                textStyle.base: SystemDefaults.TextStyles.SmallText
+            }
+            Button {
+                text: qsTr("Send a test notification")
+                horizontalAlignment: HorizontalAlignment.Fill
+                onClicked: _background.tryNow()
             }
         }
     }

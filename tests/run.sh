@@ -9,3 +9,5 @@ flags="-std=c++11 -Wall -Wextra -Werror -fno-exceptions -fsanitize=address,undef
 "$bin" tests/data
 "${CXX:-g++}" $flags -o "$bin" tests/test_meteoalarm.cpp app/src/MeteoAlarm.cpp
 "$bin" tests/data
+"${CXX:-g++}" $flags -o "$bin" tests/test_alertnotify.cpp app/src/AlertNotify.cpp
+"$bin"
