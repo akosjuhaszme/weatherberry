@@ -8,7 +8,7 @@ Native BlackBerry 10 (Cascades) weather app. Small and keyless: forecasts come f
   <img src="docs/screenshots/7-days.png" width="270" alt="7-day forecast">
 </p>
 
-Status: **0.4.2 alpha**
+Status: **0.4.3 alpha**
 - Search a city or town and save several places; tap one to show it, hold to remove.
 - Current conditions (temperature, feels like, wind, humidity, precipitation), the next 24 hours and 7 days.
 - The last forecast is shown at once on start (also offline) and refreshed every 30 minutes while the app runs.
@@ -19,7 +19,7 @@ Status: **0.4.2 alpha**
 - Active Frame: the minimised app shows the place, temperature and conditions on the home screen, with a coloured strip when there is a warning.
 - Log page (swipe-down menu) with Copy, for problem reports.
 
-Known limit: HungaroMet does not document how an active warning is written in its XML. The reader accepts several likely layouts and shows a neutral "cannot read" bar for anything else, never "no warning". The first real warning still has to confirm it (the log keeps a sample).
+Known limit: HungaroMet does not document how an active warning is written in its XML. The reader follows the first real one (dense fog, 2026-12-25, a county outlook) and shows a neutral "cannot read" bar for a layout it does not know, never "no warning". A district alarm has not been seen yet (the log keeps a sample).
 
 Tests: `bash tests/run.sh`.
 

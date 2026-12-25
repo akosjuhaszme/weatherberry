@@ -3,11 +3,12 @@
 #include "WeatherClient.h"
 #include "TlsHttp.h"
 
+#include <QDeclarativeError>
 #include <QTextCodec>
+#include <bb/cascades/AbstractCover>
 #include <bb/cascades/AbstractPane>
 #include <bb/cascades/Application>
 #include <bb/cascades/QmlDocument>
-#include <bb/cascades/SceneCover>
 
 using namespace bb::cascades;
 
@@ -36,8 +37,13 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     QmlDocument *coverQml = QmlDocument::create("asset:///cover.qml").parent(&app);
     coverQml->setContextProperty("_weather", &weather);
     coverQml->setContextProperty("_alerts", &alerts);
-    SceneCover *cover = coverQml->createRootObject<SceneCover>();
+    AbstractCover *cover = coverQml->hasErrors() ? 0 : coverQml->createRootObject<AbstractCover>();
     if (cover)
         Application::instance()->setCover(cover);
+    else // the system then shows a small picture of the app itself
+        weather.log("home screen frame: could not be created");
+    const QList<QDeclarativeError> errors = coverQml->errors();
+    for (int i = 0; i < errors.size(); ++i)
+        weather.log("home screen frame: " + errors.at(i).toString());
     return Application::exec();
 }

@@ -2,10 +2,11 @@
 // Reads HungaroMet's open warning files (odp.met.hu/weather/warnings). Plain C++, no Qt,
 // no exceptions, so tests/ can run it on a PC.
 //
-// The published description does not document how an ACTIVE warning is written in the XML,
-// and the files seen while writing this (2026-12-24) had none. So the reader is strict about
-// what counts as quiet: an area is clear only when it looks exactly like the quiet files.
-// Anything else is reported, at worst as "a warning this app cannot read".
+// The published description does not document how an ACTIVE warning is written. The first real
+// one (2026-12-25, tests/data/wchx_fog.xml) lists all areas in <msgAreas> as in a quiet file and
+// adds <area><areadesc code="12">..</areadesc><info>event, level, description</info></area> after it.
+// Only a file that looks exactly like the quiet ones counts as clear. A layout not seen before
+// is reported, at worst as "a warning this app cannot read".
 #ifndef ALERTPARSER_H
 #define ALERTPARSER_H
 
@@ -15,6 +16,7 @@
 struct AlertItem {
     int level;          // 1 yellow, 2 orange, 3 red, 0 = there is something, but the level is unknown
     std::string event;  // HungaroMet's own name for it, e.g. "Széllökés"; empty = unknown
+    std::string description; // HungaroMet's own text and remark, in Hungarian; may be empty
     AlertItem() : level(0) {}
 };
 
