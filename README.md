@@ -8,7 +8,7 @@ Native BlackBerry 10 (Cascades) weather app. Small and keyless: forecasts come f
   <img src="docs/screenshots/7-days.png" width="270" alt="7-day forecast">
 </p>
 
-Status: **0.5.1 alpha**
+Status: **0.5.2 alpha**
 - Search a city or town and save several places; tap one to show it, hold to remove.
 - Current conditions (temperature, feels like, wind, humidity, precipitation), the next 24 hours and 7 days.
 - The last forecast is shown at once on start (also offline) and refreshed every 30 minutes while the app runs.

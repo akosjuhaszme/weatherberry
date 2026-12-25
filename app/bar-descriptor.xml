@@ -2,10 +2,10 @@
 <qnx xmlns="http://www.qnx.com/schemas/application/1.0">
     <id>com.github.akosjuhaszme.weatherberry</id>
     <name>WeatherBerry</name>
-    <versionNumber>0.5.1</versionNumber>
+    <versionNumber>0.5.2</versionNumber>
     <!-- Without this the packager silently drops entryPoint and invoke-target. -->
     <platformVersion>10.3.0</platformVersion>
-    <buildId>2</buildId>
+    <buildId>1</buildId>
     <description>Weather forecast for your places, with official warnings for Hungary (HungaroMet) and other European countries (MeteoAlarm). Alpha version. Requires a rooted phone with Development Mode.</description>
     <author>akosjuhaszme</author>
     <initialWindow>

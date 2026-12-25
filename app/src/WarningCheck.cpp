@@ -12,7 +12,7 @@
 static std::string toStd(const QString &s) { return std::string(s.toUtf8().constData()); }
 static QString fromStd(const std::string &s) { return QString::fromUtf8(s.data(), int(s.size())); }
 
-WarningResult checkWarnings(const QSettings &app, QSettings *state)
+WarningResult checkWarnings(const QSettings &app, QSettings *state, const volatile int *cancel)
 {
     WarningResult result;
     const QVariantList places = app.value("places").toList();
@@ -44,6 +44,7 @@ WarningResult checkWarnings(const QSettings &app, QSettings *state)
     QString firstEvent;
     QStringList errors;
     int files = 0;
+    QVariantMap names; // of the files read; empty = read it again next time
     for (int i = MetNow; i <= MetTomorrow; ++i) {
         const MetFeed feed = MetFeed(i);
         const QString key = QString("file/") + metPrefix(feed);
@@ -74,15 +75,22 @@ WarningResult checkWarnings(const QSettings &app, QSettings *state)
         }
         if (file.error.empty()) {
             ++files;
-            state->setValue(key, fromStd(file.name));
+            names[key] = fromStd(file.name);
         } else {
             errors << fromStd(file.error);
-            state->remove(key); // read it again next time
+            names[key] = QString();
         }
+        if (cancel && *cancel)
+            return result;
         if (!online)
             break;
     }
 
+    for (int i = MetNow; i <= MetTomorrow; ++i) {
+        const QString key = QString("file/") + metPrefix(MetFeed(i));
+        if (names.contains(key) || !sameArea) // not reached, but of another area: read it next time
+            state->setValue(key, names.value(key).toString());
+    }
     QVariantMap saved;
     for (SeenWarnings::const_iterator it = seen.begin(); it != seen.end(); ++it)
         saved[fromStd(it->first)] = it->second;
@@ -93,7 +101,8 @@ WarningResult checkWarnings(const QSettings &app, QSettings *state)
         result.title = QObject::tr("Weather warning: %1").arg(firstEvent);
         result.body = lines.join("\n") + "\n" + QObject::tr("Source: HungaroMet. Open WeatherBerry for the original text.");
     }
-    if (!errors.isEmpty())
+    result.failed = !errors.isEmpty();
+    if (result.failed)
         result.summary = QObject::tr("%1 of 3 files read, %2").arg(files).arg(errors.first());
     else
         result.summary = lines.isEmpty() ? QObject::tr("no new warning") : QObject::tr("notified: %1").arg(lines.join("; "));
