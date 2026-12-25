@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "WeatherClient.h"
 
+#include <QRegExp>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
@@ -208,7 +209,10 @@ WeatherClient::Job *WeatherClient::startJob(const QString &host, const QString &
     job->host = toStd(host.toLatin1());
     job->path = toStd(path.toLatin1());
     job->seq = ++m_seq;
-    log(QString("GET %1%2").arg(host, path.left(160)));
+    // The log is made to be sent to others: no coordinates in it.
+    QString shown = path;
+    shown.replace(QRegExp("(latitude|longitude)=[-0-9.]+"), "\\1=...");
+    log(QString("GET %1%2").arg(host, shown.left(160)));
     watcher->setFuture(QtConcurrent::run(&WeatherClient::runJob, job));
     emit busyChanged();
     return job;
