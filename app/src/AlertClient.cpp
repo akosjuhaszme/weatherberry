@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "AlertClient.h"
-#include "AlertAreas.inc"
+#include "HungaroMet.h"
 #include "TlsHttp.h"
 
 #include <QDate>
@@ -15,10 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char *kHost = "odp.met.hu";
-static const char *kDir = "/weather/warnings/";
 static const char *kCaFile = "app/native/assets/cacert.pem";
-static const double kNearTownKm = 8; // used only while the time zone of a place is unknown
 static const int kCheckMinutes = 10;  // alarms are issued for the next 0-3 hours
 static const int kStaleMinutes = 45;  // older than this counts as "could not be checked"
 
@@ -32,32 +29,8 @@ static const size_t kMaxDownload = 6 * 1024 * 1024;
 static const size_t kLargeFeed = 100 * 1024; // from here on, stop reading when nothing changed
 static const int kCapsPerCheck = 30;         // the rest follows with the next check, a minute later
 
-static const char *kFeedDirs[] = { "wahx/", "wbhx/", "wchx/", "iRhh/txt/" };
-static const char *kFeedPrefix[] = { "wahx", "wbhx", "wchx", "iRhh" };
-static const char *kFeedSuffix[] = { ".xml.zip", ".xml.zip", ".xml.zip", ".txt.zip" };
-
 static std::string toStd(const QString &s) { return std::string(s.toLatin1().constData()); }
 static QString fromStd(const std::string &s) { return QString::fromUtf8(s.data(), int(s.size())); }
-
-// Index of the nearest point; prefix > 0 keeps only districts of that county.
-template <int N>
-static int nearest(const AreaPoint (&points)[N], double lat, double lon, int county)
-{
-    int best = -1;
-    double bestD = 0;
-    const double k = cos(lat * 3.14159265358979 / 180.0);
-    for (int i = 0; i < N; ++i) {
-        if (county > 0 && points[i].code / 100 != county)
-            continue;
-        const double y = points[i].lat - lat, x = (points[i].lon - lon) * k;
-        const double d = x * x + y * y;
-        if (best < 0 || d < bestD) {
-            best = i;
-            bestD = d;
-        }
-    }
-    return best;
-}
 
 static QString latin2(const std::string &s)
 {
@@ -67,31 +40,6 @@ static QString latin2(const std::string &s)
         t.replace(QChar(0xf5), QChar(0x151)).replace(QChar(0xfb), QChar(0x171))
             .replace(QChar(0xd5), QChar(0x150)).replace(QChar(0xdb), QChar(0x170));
     return t.replace("\r\n", "\n").trimmed();
-}
-
-static QString levelName(int level)
-{
-    switch (level) {
-    case 1: return QObject::tr("yellow");
-    case 2: return QObject::tr("orange");
-    case 3: return QObject::tr("red");
-    default: return QObject::tr("level unknown");
-    }
-}
-
-// HungaroMet's names for the kinds of warning (the list in its own files), in English.
-static QString englishEvent(const std::string &event)
-{
-    static const char *names[][2] = {
-        { "Zivatar", "Thunderstorm" }, { "Széllökés", "Wind gusts" }, { "Felhőszakadás", "Cloudburst" },
-        { "Ónos eső", "Freezing rain" }, { "Hófúvás", "Blowing snow" }, { "Eső", "Rain" }, { "Havazás", "Snowfall" },
-        { "Tartós, sűrű köd", "Persistent dense fog" }, { "Extrém hideg", "Extreme cold" },
-        { "Magas középhőmérséklet", "High mean temperature" }
-    };
-    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
-        if (event == names[i][0])
-            return QString::fromUtf8(names[i][1]);
-    return fromStd(event); // a new kind: better its own name than none
 }
 
 // The names as published, for the page: their terms ask for the original.
@@ -154,13 +102,7 @@ AlertClient::AlertClient(QObject *parent)
 void AlertClient::setPlace(double lat, double lon, const QString &timezone, const QString &name)
 {
     int district = 0, county = 0;
-    const AreaPoint &town = kTowns[nearest(kTowns, lat, lon, 0)];
-    // Open-Meteo's own time zone for the point tells the country; until it is known, the distance does.
-    const double y = (town.lat - lat) * 111.2, x = (town.lon - lon) * 111.2 * cos(lat * 3.14159265358979 / 180.0);
-    if (timezone == "Europe/Budapest" || (timezone.isEmpty() && x * x + y * y < kNearTownKm * kNearTownKm)) {
-        county = town.code;
-        district = kDistrictSeats[nearest(kDistrictSeats, lat, lon, county)].code;
-    }
+    hungarianArea(lat, lon, timezone, &district, &county);
     const MaCountry *country = district > 0 ? 0 : maCountryForZone(toStd(timezone));
     if (district != m_district || country != m_country || !m_reason.isEmpty())
         emit logLine(QString("warnings: time zone %1, %2").arg(timezone.isEmpty() ? "unknown" : timezone,
@@ -172,7 +114,7 @@ void AlertClient::setPlace(double lat, double lon, const QString &timezone, cons
     else
         m_reason = tr("Warnings are available for Hungary (HungaroMet) and for the European countries in MeteoAlarm. This place is in neither.");
     m_district = district;
-    m_county = county == 1 ? 13 : county; // the county files list Budapest under Pest
+    m_county = county;
 
     if (!country || !m_country || strcmp(country->slug, m_country->slug) != 0) {
         m_feed = MaFeed();
@@ -238,45 +180,19 @@ void AlertClient::refresh()
         m_job->caps = m_caps;
     }
     for (int i = 0; i < FeedCount; ++i)
-        m_job->feeds[i].file = m_files[i];
+        m_job->feeds[i].name = m_files[i];
     m_watcher.setFuture(QtConcurrent::run(m_country ? &AlertClient::runMeteoAlarm : &AlertClient::runJob, m_job));
     evaluate();
 }
 
 void AlertClient::runJob(Job *job)
 {
-    std::vector<std::string> headers;
-    headers.push_back("User-Agent: WeatherBerry/0.4 (BlackBerry 10)");
-    for (int i = 0; i < FeedCount; ++i) {
-        Feed &f = job->feeds[i];
-        const std::string dir = std::string(kDir) + kFeedDirs[i];
-        TlsHttpResult r = tlsHttpRequest("GET", kHost, std::string(), dir, headers, std::string(),
-                                         kCaFile, std::string(), std::string(), std::string(), 20000);
-        if (!r.error.empty() || r.status != 200) {
-            f.error = r.error.empty() ? "directory listing failed" : r.error;
-            if (r.status == 0)
-                for (int k = i + 1; k < FeedCount; ++k) // no connection: don't wait for four timeouts
-                    job->feeds[k].error = f.error;
-            if (r.status == 0)
-                return;
-            continue;
+    for (int i = 0; i < FeedCount; ++i)
+        if (!fetchMetFile(MetFeed(i), &job->feeds[i])) {
+            for (int k = i + 1; k < FeedCount; ++k) // no connection: don't wait for four timeouts
+                job->feeds[k].error = job->feeds[i].error;
+            return;
         }
-        const std::string name = newestFile(r.body, kFeedPrefix[i], kFeedSuffix[i]);
-        if (name.empty()) {
-            f.error = "no file in the directory";
-            continue;
-        }
-        if (name == f.file)
-            continue;
-        r = tlsHttpRequest("GET", kHost, std::string(), dir + name, headers, std::string(),
-                           kCaFile, std::string(), std::string(), std::string(), 20000);
-        if (!r.error.empty() || r.status != 200)
-            f.error = r.error.empty() ? "download failed" : r.error;
-        else if (!unzipFirst(r.body, &f.body) || f.body.empty())
-            f.error = "damaged zip";
-        else
-            f.file = name;
-    }
 }
 
 void AlertClient::onDone()
@@ -292,7 +208,7 @@ void AlertClient::onDone()
     }
     const QDateTime now = QDateTime::currentDateTime();
     for (int i = 0; i < FeedCount; ++i) {
-        const Feed &f = job->feeds[i];
+        const MetFile &f = job->feeds[i];
         std::string error = f.error;
         if (error.empty() && !f.body.empty()) {
             if (i == Text) {
@@ -305,17 +221,17 @@ void AlertClient::onDone()
                     error = doc.error;
                 // HungaroMet does not document the layout of warnings: keep a sample in the log.
                 if (doc.ok && !doc.sample.empty())
-                    emit logLine(QString("warnings: %1%2: %3").arg(fromStd(f.file), doc.unreadable ? " (not readable)" : "",
+                    emit logLine(QString("warnings: %1%2: %3").arg(fromStd(f.name), doc.unreadable ? " (not readable)" : "",
                                                                  fromStd(doc.sample).simplified()));
             }
             if (error.empty())
-                emit logLine("warnings: " + fromStd(f.file));
+                emit logLine("warnings: " + fromStd(f.name));
         }
         if (error.empty()) {
-            m_files[i] = f.file;
+            m_files[i] = f.name;
             m_lastOk[i] = now;
         } else {
-            emit logLine(QString("warnings: %1 failed: %2").arg(kFeedPrefix[i], fromStd(error)));
+            emit logLine(QString("warnings: %1 failed: %2").arg(metPrefix(MetFeed(i)), fromStd(error)));
         }
     }
     delete job;
@@ -482,7 +398,7 @@ bool onData(const char *data, size_t len, void *ctx)
 std::string download(const std::string &path, Download *d, int *status)
 {
     std::vector<std::string> headers;
-    headers.push_back("User-Agent: WeatherBerry/0.4 (BlackBerry 10)");
+    headers.push_back("User-Agent: WeatherBerry/0.5 (BlackBerry 10)");
     const TlsHttpResult r = tlsHttpRequest("GET", kFeedHost, std::string(), path, headers, std::string(), kCaFile,
                                            std::string(), std::string(), std::string(), 25000, onData, d);
     *status = r.status;
@@ -533,7 +449,7 @@ static bool nameMatches(const std::string &area, const MaCountry *c, const QStri
 void AlertClient::findAdmins(Job *job)
 {
     std::vector<std::string> headers;
-    headers.push_back("User-Agent: WeatherBerry/0.4 (BlackBerry 10)");
+    headers.push_back("User-Agent: WeatherBerry/0.5 (BlackBerry 10)");
     const std::string path = std::string("/v1/search?count=20&format=json&language=") + job->country->language + "&name="
                            + QUrl::toPercentEncoding(job->name).constData();
     const TlsHttpResult r = tlsHttpRequest("GET", kGeoHost, std::string(), path, headers, std::string(), kCaFile,

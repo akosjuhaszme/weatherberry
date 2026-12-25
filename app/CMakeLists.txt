@@ -21,8 +21,17 @@ file(GLOB MBEDTLS_SOURCES "${MBEDTLS_DIR}/library/*.c")
 add_library(mbedtls_bundled STATIC ${MBEDTLS_SOURCES})
 target_include_directories(mbedtls_bundled PUBLIC "${MBEDTLS_DIR}/include" PRIVATE "${MBEDTLS_DIR}/library")
 
-qt4_wrap_cpp(MOC_SOURCES src/WeatherClient.h src/AlertClient.h)
-add_executable(weatherberry src/main.cpp src/WeatherClient.cpp src/AlertClient.cpp src/AlertParser.cpp src/MeteoAlarm.cpp src/TlsHttp.cpp ${MOC_SOURCES})
-target_include_directories(weatherberry PRIVATE src)
-target_link_libraries(weatherberry PRIVATE
-    bbcascades bbsystem bbdata bb QtDeclarative QtScript QtSvg QtSql QtXmlPatterns QtGui QtNetwork QtLocationSubset wifi z mbedtls_bundled socket QtCore)
+# Shared by the app and its background program.
+add_library(warningcore STATIC src/HungaroMet.cpp src/AlertParser.cpp src/TlsHttp.cpp)
+target_include_directories(warningcore PUBLIC src)
+target_link_libraries(warningcore PUBLIC mbedtls_bundled)
+
+qt4_wrap_cpp(MOC_SOURCES src/WeatherClient.h src/AlertClient.h src/BackgroundTimer.h)
+add_executable(weatherberry src/main.cpp src/WeatherClient.cpp src/AlertClient.cpp src/BackgroundTimer.cpp src/MeteoAlarm.cpp ${MOC_SOURCES})
+target_link_libraries(weatherberry PRIVATE warningcore
+    bbcascades bbsystem bbdata bb QtDeclarative QtScript QtSvg QtSql QtXmlPatterns QtGui QtNetwork QtLocationSubset wifi z socket QtCore)
+
+qt4_wrap_cpp(HEADLESS_MOC src/HeadlessRunner.h)
+add_executable(weatherberry-headless src/headless.cpp src/HeadlessRunner.cpp src/WarningCheck.cpp src/AlertNotify.cpp ${HEADLESS_MOC})
+target_link_libraries(weatherberry-headless PRIVATE warningcore
+    bbplatform bbsystem bbdata bb QtDeclarative QtScript QtSvg QtSql QtXmlPatterns QtGui QtNetwork z socket QtCore)

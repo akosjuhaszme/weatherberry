@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: MIT
+#include "BackgroundTimer.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QTimer>
+#include <bb/system/InvokeDateTime>
+#include <bb/system/InvokeManager>
+#include <bb/system/InvokeRecurrenceRule>
+#include <bb/system/InvokeRecurrenceRuleFrequency>
+#include <bb/system/InvokeReply>
+#include <bb/system/InvokeReplyError>
+#include <bb/system/InvokeRequest>
+#include <bb/system/InvokeTargetReply>
+#include <bb/system/InvokeTimerRequest>
+
+using namespace bb::system;
+
+static const char *kTimerId = "com.github.akosjuhaszme.weatherberry.timer";
+static const char *kTarget = "com.github.akosjuhaszme.weatherberry.headless"; // see bar-descriptor.xml
+
+BackgroundTimer::BackgroundTimer(QObject *parent)
+    : QObject(parent), m_invoke(new InvokeManager(this)), m_running(false), m_attempt(0), m_again(false)
+{
+}
+
+int BackgroundTimer::minutes() const
+{
+    return m_settings.value("alerts/interval", 60).toInt();
+}
+
+void BackgroundTimer::setMinutes(int minutes)
+{
+    if (minutes == this->minutes())
+        return;
+    m_settings.setValue("alerts/interval", minutes);
+    m_settings.sync();
+    emit minutesChanged();
+    apply();
+}
+
+QString BackgroundTimer::lastCheck() const
+{
+    const QSettings state("WeatherBerry", "WeatherBerryAlerts");
+    const QDateTime woke = QDateTime::fromString(state.value("lastWake").toString(), Qt::ISODate);
+    if (!woke.isValid())
+        return tr("Last background check: none yet.");
+    return tr("Last background check: %1, %2.").arg(woke.toString("yyyy-MM-dd hh:mm"), state.value("lastResult").toString());
+}
+
+void BackgroundTimer::reload()
+{
+    emit lastCheckChanged();
+}
+
+void BackgroundTimer::ensure()
+{
+    emit message(lastCheck());
+    const QSettings state("WeatherBerry", "WeatherBerryAlerts");
+    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime woke = QDateTime::fromString(state.value("lastWake").toString(), Qt::ISODate);
+    const QDateTime registered = m_settings.value("alerts/timerRegistered").toDateTime();
+    const QDateTime last = woke.isValid() && (!registered.isValid() || woke > registered) ? woke : registered;
+    const int age = last.isValid() ? last.secsTo(now) : -1;
+    if (m_settings.value("alerts/timerVersion").toString() == QCoreApplication::applicationVersion()
+            && (minutes() == 0 || (age >= 0 && age < (minutes() + 5) * 60)))
+        return;
+    apply();
+}
+
+void BackgroundTimer::tryNow()
+{
+    InvokeRequest request;
+    request.setTarget(QString::fromLatin1(kTarget));
+    request.setAction("bb.action.system.TIMER_FIRED");
+    request.setMimeType("application/vnd.blackberry.system.event.TIMER_FIRED");
+    request.setData("test");
+    InvokeTargetReply *reply = m_invoke->invoke(request);
+    if (reply)
+        connect(reply, SIGNAL(finished()), this, SLOT(onTried()));
+    else
+        emit message(QString::fromUtf8("Could not ask the system to start the background program."));
+}
+
+void BackgroundTimer::onTried()
+{
+    InvokeTargetReply *reply = static_cast<InvokeTargetReply *>(sender());
+    reply->deleteLater();
+    if (reply->error() == InvokeReplyError::None)
+        emit message(QString::fromUtf8("The system accepted starting the background program."));
+    else
+        emit message(QString::fromUtf8("The system did not start the background program (error %1).").arg(int(reply->error())));
+}
+
+void BackgroundTimer::apply()
+{
+    if (m_running) {
+        m_again = true;
+        return;
+    }
+    m_running = true;
+    m_again = false;
+    m_attempt = 0;
+    m_refused.clear();
+    // Fails harmlessly if there is no such timer yet.
+    InvokeReply *reply = m_invoke->deregisterTimer(QString::fromLatin1(kTimerId));
+    if (reply)
+        connect(reply, SIGNAL(finished()), this, SLOT(onDeregistered()));
+    else
+        registerTimer();
+}
+
+void BackgroundTimer::onDeregistered()
+{
+    InvokeReply *reply = static_cast<InvokeReply *>(sender());
+    reply->deleteLater();
+    m_refused = reply->error() == InvokeReplyError::None ? "found" : "none";
+    // A timer with the same id is refused, so let the old one go first.
+    QTimer::singleShot(1000, this, SLOT(registerTimer()));
+}
+
+// Tries the wanted interval counted from midnight first, then without a start time.
+// Never more often than chosen: every start costs battery.
+void BackgroundTimer::registerTimer()
+{
+    if (minutes() <= 0) {
+        m_running = false;
+        m_settings.setValue("alerts/timerVersion", QCoreApplication::applicationVersion());
+        emit message(QString::fromUtf8("Warning notifications are off."));
+        if (m_again)
+            apply();
+        return;
+    }
+    // Counted from midnight: registering again does not start the waiting time over, and the phone
+    // wakes up at the same moment as for SyncBerry and CloudBerry instead of once more.
+    InvokeRecurrenceRule rule(InvokeRecurrenceRuleFrequency::Minutely);
+    if (m_attempt == 0)
+        rule.setStartTime(InvokeDateTime(QDate::currentDate(), QTime(0, 0)));
+    rule.setInterval(minutes());
+    InvokeReply *reply = m_invoke->registerTimer(
+        InvokeTimerRequest(QString::fromLatin1(kTimerId), rule, QString::fromLatin1(kTarget)));
+    if (reply) {
+        connect(reply, SIGNAL(finished()), this, SLOT(onRegistered()));
+    } else {
+        m_running = false;
+        emit message(QString::fromUtf8("Could not send the timer for warning notifications to the system."));
+    }
+}
+
+void BackgroundTimer::onRegistered()
+{
+    InvokeReply *reply = static_cast<InvokeReply *>(sender());
+    reply->deleteLater();
+    if (reply->error() != InvokeReplyError::None) {
+        m_refused += QString(", %1/%2").arg(int(reply->error())).arg(reply->errorCode());
+        if (++m_attempt < 2 && !m_again) {
+            QTimer::singleShot(1000, this, SLOT(registerTimer()));
+            return;
+        }
+    }
+    m_running = false;
+    if (m_again) {
+        apply();
+        return;
+    }
+    if (reply->error() != InvokeReplyError::None) {
+        emit message(QString::fromUtf8("The system refused the timer for warning notifications (old timer: %1).").arg(m_refused));
+        return;
+    }
+    m_settings.setValue("alerts/timerRegistered", QDateTime::currentDateTime());
+    m_settings.setValue("alerts/timerVersion", QCoreApplication::applicationVersion());
+    m_settings.sync();
+    emit message(QString::fromUtf8("Warnings are checked every %1 minutes, also while the app is closed (attempt %2, old timer: %3).")
+                     .arg(minutes()).arg(m_attempt + 1).arg(m_refused));
+}

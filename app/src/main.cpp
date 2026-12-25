@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 #include "AlertClient.h"
+#include "BackgroundTimer.h"
 #include "WeatherClient.h"
 #include "TlsHttp.h"
 
 #include <QDeclarativeError>
 #include <QTextCodec>
+#include <QTimer>
 #include <bb/cascades/AbstractCover>
 #include <bb/cascades/AbstractPane>
 #include <bb/cascades/Application>
@@ -23,6 +25,8 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     tlsHttpGlobalInit();
     WeatherClient weather;
     AlertClient alerts;
+    BackgroundTimer background;
+    QObject::connect(&background, SIGNAL(message(QString)), &weather, SLOT(log(QString)));
     QObject::connect(&alerts, SIGNAL(logLine(QString)), &weather, SLOT(log(QString)));
     QObject::connect(&weather, SIGNAL(placeShown(double, double, QString, QString)),
                      &alerts, SLOT(setPlace(double, double, QString, QString)));
@@ -31,6 +35,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     QmlDocument *qml = QmlDocument::create("asset:///main.qml").parent(&app);
     qml->setContextProperty("_weather", &weather);
     qml->setContextProperty("_alerts", &alerts);
+    qml->setContextProperty("_background", &background);
     AbstractPane *root = qml->createRootObject<AbstractPane>();
     Application::instance()->setScene(root);
     // Active Frame on the home screen: place, temperature and any warning.
@@ -45,5 +50,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     const QList<QDeclarativeError> errors = coverQml->errors();
     for (int i = 0; i < errors.size(); ++i)
         weather.log("home screen frame: " + errors.at(i).toString());
+    // The system takes the timer only from an app in the foreground, so not at once.
+    QTimer::singleShot(3000, &background, SLOT(ensure()));
     return Application::exec();
 }
