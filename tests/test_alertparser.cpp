@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Host test: bash tests/run.sh. The *_quiet files are real HungaroMet files (2026-12-24);
-// the warning variants are made up here, because the real layout is not documented.
+// wchx_fog.xml is the first real file with a warning (2026-12-25); the other warning variants are made up.
 #include "../app/src/AlertParser.h"
 #include <fstream>
 #include <iostream>
@@ -48,8 +48,22 @@ int main(int argc, char **argv)
     d = parseAlertXml(wb);
     CHECK(d.ok && !d.unreadable && d.areas.size() == 19 && flagged(d) == 0 && d.expires == "20261224");
 
+    const std::string fog = slurp(dir + "/wchx_fog.xml");
+    d = parseAlertXml(fog);
+    CHECK(d.areas.size() == 19 && only(d, "12", "Tartós, sűrű köd", 1));
+    CHECK(d.area("12") && d.area("12")->items[0].description == "Tartós (> 6 óra) sűrű köd (látástávolság pár száz méter) várható.");
+    CHECK(d.area("13") && d.area("13")->items.empty());
+    // Two kinds in one area, two areas in one warning, a missing level.
+    d = parseAlertXml(swap(fog, "</info>", "</info><info><event code=\"b\"></event><level code=\"2\">2</level></info>"));
+    CHECK(!d.unreadable && d.area("12")->items.size() == 2 && d.area("12")->items[1].event == "Széllökés" && d.area("12")->items[1].level == 2);
+    d = parseAlertXml(swap(fog, "<info>", "<areadesc code=\"13\">Pest</areadesc><info>"));
+    CHECK(!d.unreadable && flagged(d) == 2 && d.area("13")->items[0].level == 1);
+    CHECK(only(parseAlertXml(swap(fog, "<level code=\"1\">1</level>", "")), "12", "Tartós, sűrű köd", 0));
+    CHECK(parseAlertXml(swap(fog, "<areadesc code=\"12\">", "<areadesc code=\"99\">")).unreadable);
+    CHECK(parseAlertXml(swap(fog, "<info>", "<other/><info>")).unreadable);
+
     const std::string pest = "<msgArea code=\"13\">Pest</msgArea>";
-    // Plausible layouts.
+    // Other plausible layouts.
     CHECK(only(parseAlertXml(swap(wb, pest, "<msgArea code=\"13\">Pest<warning code=\"b\" level=\"2\"/></msgArea>")), "13", "Széllökés", 2));
     CHECK(only(parseAlertXml(swap(wb, pest, "<msgArea code=\"13\">Pest<event name=\"wind\" level=\"3\">Széllökés</event></msgArea>")), "13", "Széllökés", 3));
     CHECK(only(parseAlertXml(swap(wb, pest, "<msgArea code=\"13\">Pest<events><event><type>g</type><level>1</level></event></events></msgArea>")), "13", "Havazás", 1));

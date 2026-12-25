@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<?xml-stylesheet href="alert.xsl" type="text/xsl"?>
+<msg>
+<issued code="2026-12-25 05:05:52">2026-12-25 06:05 (05:05 UTC)</issued>
+<expires>20261226</expires>
+<sender>HungaroMet Nonprofit Zrt.</sender>
+<status>actual</status>
+<msgType code="wc">severe weather forecast for tomorrow</msgType>
+<lang>hu</lang>
+<identifier>wc20261225050552_SDV5</identifier>
+<note>Figyelmeztető előrejelzés holnapra</note>
+<leveloverone>no</leveloverone>
+<msgImages>
+<msgImg code="a" name="ts">wcta20261225_0505+ts.png</msgImg>
+<msgImg code="b" name="wind">wctb20261225_0505+wind.png</msgImg>
+<msgImg code="c" name="rainstorm">wctc20261225_0505+rainstorm.png</msgImg>
+<msgImg code="d" name="fzra">wctd20261225_0505+fzra.png</msgImg>
+<msgImg code="e" name="snowdrift">wcte20261225_0505+snowdrift.png</msgImg>
+<msgImg code="f" name="rain">wctf20261225_0505+rain.png</msgImg>
+<msgImg code="g" name="snow">wctg20261225_0505+snow.png</msgImg>
+<msgImg code="h" name="fog">wcth20261225_0505+fog.png</msgImg>
+<msgImg code="i" name="coldx">wcti20261225_0505+coldx.png</msgImg>
+<msgImg code="j" name="hotx">wctj20261225_0505+hotx.png</msgImg>
+<msgImg code="z" name="">wctz20261225_0505.png</msgImg>
+</msgImages>
+<eventtypes>
+<eventtype code="a" name="ts">Zivatar</eventtype>
+<eventtype code="b" name="wind">Széllökés</eventtype>
+<eventtype code="c" name="rainstorm">Felhőszakadás</eventtype>
+<eventtype code="d" name="fzra">Ónos eső</eventtype>
+<eventtype code="e" name="snowdrift">Hófúvás</eventtype>
+<eventtype code="f" name="rain">Eső</eventtype>
+<eventtype code="g" name="snow">Havazás</eventtype>
+<eventtype code="h" name="fog">Tartós, sűrű köd</eventtype>
+<eventtype code="i" name="coldx">Extrém hideg</eventtype>
+<eventtype code="j" name="hotx">Magas középhőmérséklet</eventtype>
+</eventtypes>
+<msgAreas>
+<msgArea code="3">Bács-Kiskun</msgArea>
+<msgArea code="2">Baranya</msgArea>
+<msgArea code="4">Békés</msgArea>
+<msgArea code="5">Borsod-Abaúj-Zemplén</msgArea>
+<msgArea code="6">Csongrád-Csanád</msgArea>
+<msgArea code="7">Fejér</msgArea>
+<msgArea code="8">Győr-Moson-Sopron</msgArea>
+<msgArea code="9">Hajdú-Bihar</msgArea>
+<msgArea code="10">Heves</msgArea>
+<msgArea code="16">Jász-Nagykun-Szolnok</msgArea>
+<msgArea code="11">Komárom-Esztergom</msgArea>
+<msgArea code="12">Nógrád</msgArea>
+<msgArea code="13">Pest</msgArea>
+<msgArea code="14">Somogy</msgArea>
+<msgArea code="15">Szabolcs-Szatmár-Bereg</msgArea>
+<msgArea code="17">Tolna</msgArea>
+<msgArea code="18">Vas</msgArea>
+<msgArea code="19">Veszprém</msgArea>
+<msgArea code="20">Zala</msgArea>
+</msgAreas>
+
+<area>
+<areadesc code="12">Nógrád</areadesc>
+<info>
+<event code="h">Tartós, sűrű köd</event>
+<level code="1">1</level>
+<description>Tartós (&gt; 6 óra) sűrű köd (látástávolság pár száz méter) várható.</description>
+<remark></remark>
+<web>http://www.met.hu/idojaras/veszelyjelzes/figyelmezteto_elorejelzes_holnapra/</web>
+</info>
+</area></msg>

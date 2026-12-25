@@ -104,6 +104,15 @@ static QString originalEvents(const AlertArea &area)
     return parts.join(", ");
 }
 
+static QString originalText(const AlertArea &area)
+{
+    QStringList parts;
+    for (size_t i = 0; i < area.items.size(); ++i)
+        if (!area.items[i].description.empty() && !parts.contains(fromStd(area.items[i].description)))
+            parts << fromStd(area.items[i].description);
+    return parts.join("\n");
+}
+
 static QString itemsText(const AlertArea &area)
 {
     QStringList parts;
@@ -294,7 +303,7 @@ void AlertClient::onDone()
                     m_docs[i] = doc;
                 else
                     error = doc.error;
-                // The layout of active warnings is undocumented: keep a sample in the log.
+                // HungaroMet does not document the layout of warnings: keep a sample in the log.
                 if (doc.ok && !doc.sample.empty())
                     emit logLine(QString("warnings: %1%2: %3").arg(fromStd(f.file), doc.unreadable ? " (not readable)" : "",
                                                                  fromStd(doc.sample).simplified()));
@@ -383,6 +392,8 @@ void AlertClient::evaluate()
                 body << label + ": " + itemsText(*area);
                 if (!originalEvents(*area).isEmpty())
                     body << tr("Original name (Hungarian): %1").arg(originalEvents(*area));
+                if (!originalText(*area).isEmpty())
+                    body << tr("Original text (Hungarian): %1").arg(originalText(*area));
                 bar << heading[i] + ": " + itemsText(*area);
             }
             if (i == Now) {
@@ -417,7 +428,9 @@ void AlertClient::evaluate()
     m_sections << t;
     if (!haveText || m_lastOk[Text].secsTo(clock) >= kStaleMinutes * 60)
         failed = failed || !m_job;
-    const bool quietText = m_text.contains(QString::fromUtf8("Kritériumokat elérő veszélyes időjárási jelenség nem "));
+    // "... is not expected" or "... has a low probability"
+    const bool quietText = m_text.contains(QString::fromUtf8("Kritériumokat elérő veszélyes időjárási jelenség nem "))
+        || m_text.contains(QString::fromUtf8("Kritériumokat elérő veszélyes időjárási jelenség valószínűsége alacsony"));
 
     if (unreadable) {
         m_level = qMax(m_level, 0);

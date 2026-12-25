@@ -242,6 +242,48 @@ void readArea(const std::vector<Node> &nodes, const Node &n, const std::vector<E
             if (area->items[i].level == 0) area->items[i].level = own.level;
 }
 
+// <area> after <msgAreas>: one or more <areadesc code="12">, one or more <info>.
+// False if it is not written that way or names an area that the file does not list.
+bool readWarning(const std::vector<Node> &nodes, const Node &n, const std::vector<EventType> &types, AlertDoc *doc)
+{
+    std::vector<size_t> where;
+    std::vector<AlertItem> items;
+    for (size_t i = 0; i < n.kids.size(); ++i) {
+        const Node &k = nodes[n.kids[i]];
+        if (k.name == "areadesc") {
+            size_t a = 0;
+            while (a < doc->areas.size() && doc->areas[a].code != attr(k, "code")) ++a;
+            if (a == doc->areas.size()) return false;
+            where.push_back(a);
+        } else if (k.name == "info") {
+            AlertItem item;
+            for (size_t j = 0; j < k.kids.size(); ++j) {
+                const Node &f = nodes[k.kids[j]];
+                const std::string text = trim(unescape(f.text));
+                if (f.name == "event") {
+                    const EventType *known = eventOf(types, attr(f, "code"));
+                    item.event = !text.empty() ? text : (known ? known->label : std::string());
+                } else if (f.name == "level") {
+                    int l = levelOf(text);
+                    if (l < 0) l = levelOf(attr(f, "code"));
+                    item.level = l > 0 ? l : 0; // a warning without a readable level is still a warning
+                } else if ((f.name == "description" || f.name == "remark") && !text.empty()) {
+                    item.description += (item.description.empty() ? "" : "\n") + text;
+                }
+            }
+            items.push_back(item);
+        } else {
+            return false;
+        }
+    }
+    if (where.empty() || items.empty()) return false;
+    for (size_t i = 0; i < where.size(); ++i) {
+        std::vector<AlertItem> &to = doc->areas[where[i]].items;
+        to.insert(to.end(), items.begin(), items.end());
+    }
+    return true;
+}
+
 bool isKnownSection(const std::string &name)
 {
     static const char *known[] = { "issued", "expires", "sender", "status", "msgType", "lang", "identifier",
@@ -280,6 +322,7 @@ AlertDoc parseAlertXml(const std::string &xml)
     std::vector<EventType> types;
     std::string status, over;
     int areasNode = -1;
+    std::vector<int> warnings;
     int oddNode = -1; // first part that the quiet files do not have
     const std::vector<int> &top = nodes[root].kids;
     for (size_t i = 0; i < top.size(); ++i) {
@@ -291,6 +334,7 @@ AlertDoc parseAlertXml(const std::string &xml)
         else if (n.name == "status") status = text;
         else if (n.name == "leveloverone") over = lower(text);
         else if (n.name == "msgAreas") areasNode = top[i];
+        else if (n.name == "area") warnings.push_back(top[i]);
         else if (n.name == "eventtypes") {
             for (size_t j = 0; j < n.kids.size(); ++j) {
                 const Node &k = nodes[n.kids[j]];
@@ -306,7 +350,6 @@ AlertDoc parseAlertXml(const std::string &xml)
     if (status != "actual") { doc.error = "status is \"" + status + "\""; return doc; }
     if (areasNode < 0) { doc.error = "no <msgAreas>"; return doc; }
 
-    int flagged = 0;
     const Node &an = nodes[areasNode];
     for (size_t i = 0; i < an.kids.size(); ++i) {
         const Node &n = nodes[an.kids[i]];
@@ -319,13 +362,20 @@ AlertDoc parseAlertXml(const std::string &xml)
         area.name = trim(unescape(n.text));
         if (area.name.empty()) area.name = attr(n, "name");
         readArea(nodes, n, types, &area);
-        if (!area.items.empty()) {
-            ++flagged;
-            if (doc.sample.empty()) doc.sample = xml.substr(n.begin, n.end - n.begin);
-        }
+        if (!area.items.empty() && doc.sample.empty()) doc.sample = xml.substr(n.begin, n.end - n.begin);
         doc.areas.push_back(area);
     }
     if (doc.areas.empty()) { doc.error = "no areas"; return doc; }
+    for (size_t i = 0; i < warnings.size(); ++i) {
+        const Node &n = nodes[warnings[i]];
+        if (!readWarning(nodes, n, types, &doc)) {
+            if (oddNode < 0) oddNode = warnings[i];
+        } else if (doc.sample.empty()) {
+            doc.sample = xml.substr(n.begin, n.end - n.begin);
+        }
+    }
+    size_t flagged = 0;
+    for (size_t i = 0; i < doc.areas.size(); ++i) flagged += doc.areas[i].items.empty() ? 0 : 1;
     doc.unreadable = oddNode >= 0 || (over != "no" && flagged == 0);
     if (doc.unreadable && doc.sample.empty())
         doc.sample = oddNode >= 0 ? xml.substr(nodes[oddNode].begin, nodes[oddNode].end - nodes[oddNode].begin)
