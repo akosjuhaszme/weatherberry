@@ -104,6 +104,16 @@ TabbedPane {
             id: currentNav
             Page {
                 id: currentPage
+                // The letters of the phone's own apps. N/P: next and previous place, A: add a place,
+                // D: 7 days, W: weather warnings, R: refresh.
+                shortcuts: [
+                    Shortcut { key: "n"; onTriggered: _weather.stepPlace(1) },
+                    Shortcut { key: "p"; onTriggered: _weather.stepPlace(-1) },
+                    Shortcut { key: "a"; onTriggered: app.push(placesPageDefinition.createObject()) },
+                    Shortcut { key: "d"; onTriggered: if (_weather.hasPlace) app.push(dailyPageDefinition.createObject()) },
+                    Shortcut { key: "w"; onTriggered: app.push(alertsPageDefinition.createObject()) },
+                    Shortcut { key: "r"; onTriggered: _weather.refresh() }
+                ]
                 actions: [
                     ActionItem {
                         title: qsTr("Add place")
@@ -386,6 +396,16 @@ TabbedPane {
             id: hourlyNav
             Page {
                 id: hourlyPage
+                // The letters of the phone's own apps. N/P: next and previous place, A: add a place,
+                // D: 7 days, W: weather warnings, R: refresh.
+                shortcuts: [
+                    Shortcut { key: "n"; onTriggered: _weather.stepPlace(1) },
+                    Shortcut { key: "p"; onTriggered: _weather.stepPlace(-1) },
+                    Shortcut { key: "a"; onTriggered: app.push(placesPageDefinition.createObject()) },
+                    Shortcut { key: "d"; onTriggered: if (_weather.hasPlace) app.push(dailyPageDefinition.createObject()) },
+                    Shortcut { key: "w"; onTriggered: app.push(alertsPageDefinition.createObject()) },
+                    Shortcut { key: "r"; onTriggered: _weather.refresh() }
+                ]
                 actions: [
                     ActionItem {
                         title: qsTr("Add place")
