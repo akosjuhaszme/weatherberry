@@ -39,13 +39,31 @@ void BackgroundTimer::setMinutes(int minutes)
     apply();
 }
 
+bool BackgroundTimer::popup() const
+{
+    return m_settings.value("alerts/popup", true).toBool(); // read by HeadlessRunner too
+}
+
+void BackgroundTimer::setPopup(bool on)
+{
+    if (on == popup())
+        return;
+    m_settings.setValue("alerts/popup", on);
+    m_settings.sync();
+    emit popupChanged();
+}
+
 QString BackgroundTimer::lastCheck() const
 {
     const QSettings state("WeatherBerry", "WeatherBerryAlerts");
     const QDateTime woke = QDateTime::fromString(state.value("lastWake").toString(), Qt::ISODate);
     if (!woke.isValid())
         return tr("Last background check: none yet.");
-    return tr("Last background check: %1, %2.").arg(woke.toString("yyyy-MM-dd hh:mm"), state.value("lastResult").toString());
+    QString text = tr("Last background check: %1, %2.").arg(woke.toString("yyyy-MM-dd hh:mm"), state.value("lastResult").toString());
+    const QDateTime shown = QDateTime::fromString(state.value("popupTime").toString(), Qt::ISODate);
+    if (shown.isValid())
+        text += "\n" + tr("Last pop-up: %1, %2.").arg(shown.toString("yyyy-MM-dd hh:mm"), state.value("popupResult").toString());
+    return text;
 }
 
 void BackgroundTimer::reload()

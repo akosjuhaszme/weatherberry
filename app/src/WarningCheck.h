@@ -11,6 +11,7 @@
 struct WarningResult {
     QString title, body; // the notification; empty title = nothing new
     QString summary;     // one line for the Settings page; empty = cancelled
+    QString severe;      // the lines of body that are orange or red; empty = none
     bool failed;         // something could not be read
     WarningResult() : failed(false) {}
 };

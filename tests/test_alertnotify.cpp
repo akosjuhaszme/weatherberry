@@ -36,6 +36,8 @@ int main()
     CHECK(newWarnings("now", one("", 0), &seen).size() == 1 && newWarnings("now", one("", 0), &seen).empty());
     forgetOldDays("20261227", &seen);
     CHECK(seen.count("20261227|fog") && !seen.count("20261226|fog") && !seen.count("20261226|wind") && seen.count("now|"));
+    CHECK(!isSevere(one("wind", 0)[0]) && !isSevere(one("wind", 1)[0]));
+    CHECK(isSevere(one("wind", 2)[0]) && isSevere(one("wind", 3)[0]));
     std::cout << (fails ? "AlertNotify: FAILED\n" : "AlertNotify: ok\n");
     return fails ? 1 : 0;
 }

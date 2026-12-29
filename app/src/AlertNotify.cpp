@@ -37,3 +37,8 @@ void forgetOldDays(const std::string &today, SeenWarnings *seen)
             ++it;
     }
 }
+
+bool isSevere(const AlertItem &item)
+{
+    return item.level >= 2;
+}

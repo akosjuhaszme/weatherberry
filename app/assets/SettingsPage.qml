@@ -86,6 +86,29 @@ Page {
                 multiline: true
                 textStyle.base: SystemDefaults.TextStyles.SmallText
             }
+            Container {
+                layout: StackLayout {
+                    orientation: LayoutOrientation.LeftToRight
+                }
+                Label {
+                    text: qsTr("Pop-up for orange and red")
+                    multiline: true
+                    verticalAlignment: VerticalAlignment.Center
+                    layoutProperties: StackLayoutProperties {
+                        spaceQuota: 1
+                    }
+                }
+                ToggleButton {
+                    verticalAlignment: VerticalAlignment.Center
+                    checked: _background.popup
+                    onCheckedChanged: _background.popup = checked
+                }
+            }
+            Label {
+                text: qsTr("New orange and red warnings also open a window with buttons over whatever is on the screen.")
+                multiline: true
+                textStyle.base: SystemDefaults.TextStyles.SmallText
+            }
             Label {
                 text: _background.lastCheck
                 multiline: true
@@ -95,6 +118,12 @@ Page {
                 text: qsTr("Send a test notification")
                 horizontalAlignment: HorizontalAlignment.Fill
                 onClicked: _background.tryNow()
+            }
+            Label {
+                text: qsTr("With pop-ups turned on, a test pop-up follows after ten seconds: leave the app to see it over another screen.")
+                multiline: true
+                visible: _background.popup
+                textStyle.base: SystemDefaults.TextStyles.SmallText
             }
         }
     }
