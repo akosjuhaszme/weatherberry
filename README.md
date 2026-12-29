@@ -8,7 +8,7 @@ Native BlackBerry 10 (Cascades) weather app. Small and keyless: forecasts come f
   <img src="docs/screenshots/7-days.png" width="270" alt="7-day forecast">
 </p>
 
-Status: **0.5.3 alpha**
+Status: **0.5.4 alpha**
 - Search a city or town and save several places; tap one to show it, hold to remove.
 - Current conditions (temperature, feels like, wind, humidity, precipitation), the next 24 hours and 7 days.
 - The last forecast is shown at once on start (also offline) and refreshed every 30 minutes while the app runs.
@@ -25,7 +25,7 @@ Known limit: HungaroMet does not document how an active warning is written in it
 
 Tests: `bash tests/run.sh`.
 
-Requires a rooted BlackBerry 10 phone with Development Mode to sideload the unsigned `.bar` from the CI artifact `weatherberry-dev-bar`.
+Requires a rooted BlackBerry 10 phone with Development Mode to sideload the unsigned `.bar` from [Releases](https://github.com/akosjuhaszme/weatherberry/releases) (every CI run also has it as the artifact `weatherberry-dev-bar`).
 
 Third-party: Mbed TLS (Apache-2.0, license bundled in the .bar), Mozilla CA root list (MPL-2.0). Warnings: Database: Meteorological Database, HungaroMet Nonprofit Zrt. ([terms](https://odp.met.hu/ODP_General_Term_of_Use.pdf)); EUMETNET – MeteoAlarm ([terms](https://www.meteoalarm.org/en/live/page/terms-and-conditions), equivalent to CC BY 4.0 with extra requirements). Town and district coordinates: GeoNames (CC BY 4.0). Weather icons are drawn for this project.
 
