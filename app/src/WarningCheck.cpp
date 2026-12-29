@@ -40,7 +40,7 @@ WarningResult checkWarnings(const QSettings &app, QSettings *state, const volati
     const std::string today = toStd(date.toString("yyyyMMdd"));
     forgetOldDays(today, &seen);
 
-    QStringList lines;
+    QStringList lines, severe;
     QString firstEvent;
     QStringList errors;
     int files = 0;
@@ -70,6 +70,8 @@ WarningResult checkWarnings(const QSettings &app, QSettings *state, const volati
                         firstEvent = text;
                     lines << QString("%1: %2, %3").arg(when, text,
                         (feed == MetNow ? QObject::tr("%1 district") : QObject::tr("%1 county")).arg(fromStd(area->name)));
+                    if (isSevere(fresh[k]))
+                        severe << lines.last();
                 }
             }
         }
@@ -100,6 +102,7 @@ WarningResult checkWarnings(const QSettings &app, QSettings *state, const volati
     if (!lines.isEmpty()) {
         result.title = QObject::tr("Weather warning: %1").arg(firstEvent);
         result.body = lines.join("\n") + "\n" + QObject::tr("Source: HungaroMet. Open WeatherBerry for the original text.");
+        result.severe = severe.join("\n");
     }
     result.failed = !errors.isEmpty();
     if (result.failed)

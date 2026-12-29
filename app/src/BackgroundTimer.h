@@ -15,16 +15,21 @@ class BackgroundTimer : public QObject
     Q_OBJECT
     // Minutes between two checks for new warnings, 0 if turned off.
     Q_PROPERTY(int minutes READ minutes WRITE setMinutes NOTIFY minutesChanged)
+    // Orange and red warnings also as a pop-up over whatever is on the screen.
+    Q_PROPERTY(bool popup READ popup WRITE setPopup NOTIFY popupChanged)
     // When the background program last ran and what it found.
     Q_PROPERTY(QString lastCheck READ lastCheck NOTIFY lastCheckChanged)
 public:
     explicit BackgroundTimer(QObject *parent = 0);
     int minutes() const;
     void setMinutes(int minutes);
+    bool popup() const;
+    void setPopup(bool on);
     QString lastCheck() const;
     // Reads lastCheck again: the background program writes it.
     Q_INVOKABLE void reload();
-    // Starts the background program right away, with a test notification.
+    // Starts the background program right away, with a test notification and,
+    // if turned on, a test pop-up ten seconds later.
     Q_INVOKABLE void tryNow();
 
 public slots:
@@ -36,6 +41,7 @@ public slots:
 
 signals:
     void minutesChanged();
+    void popupChanged();
     void lastCheckChanged();
     void message(const QString &line);
 

@@ -18,6 +18,9 @@ typedef std::map<std::string, int> SeenWarnings;
 // An alarm that is no longer in the "now" file is forgotten: if it comes back, it is new.
 std::vector<AlertItem> newWarnings(const std::string &scope, const std::vector<AlertItem> &items, SeenWarnings *seen);
 
+// Orange or red: worth a pop-up over whatever is on the screen.
+bool isSevere(const AlertItem &item);
+
 // Drops the days before today ("yyyyMMdd").
 void forgetOldDays(const std::string &today, SeenWarnings *seen);
 
