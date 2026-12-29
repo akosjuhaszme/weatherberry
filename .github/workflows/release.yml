@@ -1,0 +1,64 @@
+# Puts the .bar of the newest main build on GitHub Releases, so it can be
+# downloaded on the phone without a login or a zip. Started by hand only
+# (Actions > Release > Run workflow). An existing release is never replaced:
+# raise versionNumber in app/bar-descriptor.xml first.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    name: Publish the .bar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find the CI build of this commit
+        run: |
+          run=$(gh run list --workflow ci.yml --branch main --event push --commit "$GITHUB_SHA" \
+                --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ]; then
+            echo "::error::No finished, green CI run for $GITHUB_SHA on main yet. Try again when CI is done."
+            exit 1
+          fi
+          echo "RUN_ID=$run" >> "$GITHUB_ENV"
+      - name: Download the .bar
+        run: gh run download "$RUN_ID" --name weatherberry-dev-bar --dir bar
+      - name: Check the package
+        run: |
+          python3 - <<'EOF'
+          import glob, hashlib, os, re, shutil, zipfile
+          bars = glob.glob('bar/*.bar')
+          assert len(bars) == 1, bars
+          manifest = zipfile.ZipFile(bars[0]).read('META-INF/MANIFEST.MF').decode().replace('\r\n', '\n').replace('\n ', '')
+          fields = dict(l.split(': ', 1) for l in manifest.split('\n') if ': ' in l)
+          assert fields['Package-Name'] == 'com.github.akosjuhaszme.weatherberry', fields['Package-Name']
+          version = re.fullmatch(r'(\d+\.\d+\.\d+)(\.\d+)?', fields['Package-Version']).group(1)
+          name = 'WeatherBerry-%s.bar' % version
+          shutil.move(bars[0], name)
+          digest = hashlib.sha256(open(name, 'rb').read()).hexdigest()
+          with open('notes.md', 'w') as notes:
+              notes.write('**Requires a rooted BlackBerry 10 phone.** The `.bar` is unsigned.\n\n'
+                          'SHA-256: `%s`\n' % digest)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('VERSION=%s\nBAR=%s\n' % (version, name))
+          print(fields['Package-Version'], digest)
+          EOF
+      - name: Publish
+        run: |
+          # Fails if the release already exists.
+          gh release create "v$VERSION" "$BAR" --target "$GITHUB_SHA" \
+            --title "WeatherBerry $VERSION (alpha)" --notes-file notes.md
+          echo "[$BAR](https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$BAR)" >> "$GITHUB_STEP_SUMMARY"
