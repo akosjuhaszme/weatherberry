@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "HeadlessRunner.h"
+#include "MemoryLimit.h"
 
 #include <QCoreApplication>
 #include <QTimer>
@@ -102,6 +103,7 @@ void HeadlessRunner::check()
 {
     m_cancel = 0;
     m_app.sync(); // the place may have changed during a pause
+    m_state.setValue("memory", memoryLimitText()); // the app writes it in its log
     m_state.setValue("lastWake", QDateTime::currentDateTime().toString(Qt::ISODate));
     m_state.sync();
     m_watcher.setFuture(QtConcurrent::run(&HeadlessRunner::work, &m_app, &m_state, &m_cancel));
