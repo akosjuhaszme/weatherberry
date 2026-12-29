@@ -75,6 +75,8 @@ void BackgroundTimer::ensure()
 {
     emit message(lastCheck());
     const QSettings state("WeatherBerry", "WeatherBerryAlerts");
+    if (state.contains("memory"))
+        emit message("last background check: " + state.value("memory").toString());
     const QDateTime now = QDateTime::currentDateTime();
     const QDateTime woke = QDateTime::fromString(state.value("lastWake").toString(), Qt::ISODate);
     const QDateTime registered = m_settings.value("alerts/timerRegistered").toDateTime();
