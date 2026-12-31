@@ -39,11 +39,10 @@ private:
     void closePopup(const QString &result);
     void quitIfDone();
 
-    static WarningResult work(const QSettings *app, QSettings *state, const volatile int *cancel);
+    static WarningResult work(QSettings *state, const volatile int *cancel);
 
     bool m_started; // a check is running
     bool m_ranOnce;
-    QSettings m_app;
     QSettings m_state; // only written by this program
     QFutureWatcher<WarningResult> m_watcher;
     volatile int m_cancel;

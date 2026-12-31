@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "HeadlessRunner.h"
+#include "WatchList.h"
 #include "MemoryLimit.h"
 
 #include <QCoreApplication>
@@ -34,18 +35,12 @@ static InvokeRequest openApp()
     return open;
 }
 
-// Not m_app: the worker may be using it.
-static bool popupWanted()
-{
-    return QSettings("WeatherBerry", "WeatherBerry").value("alerts/popup", true).toBool();
-}
-
 // While the phone sleeps it may stop this program in the middle of a check until the
 // next start of the timer, which then only wakes this process. A wall-clock limit would
 // then end it at once and both checks would be lost, so only running time is counted,
 // and a check that was paused is done again with fresh connections.
 HeadlessRunner::HeadlessRunner(QObject *parent)
-    : QObject(parent), m_started(false), m_ranOnce(false), m_app("WeatherBerry", "WeatherBerry"), m_state("WeatherBerry", "WeatherBerryAlerts")
+    : QObject(parent), m_started(false), m_ranOnce(false), m_state("WeatherBerry", "WeatherBerryAlerts")
     , m_cancel(0), m_lastTick(QDateTime::currentDateTime()), m_ran(0), m_pauses(0), m_restart(false)
     , m_tick(new QTimer(this)), m_popup(0), m_popupLimit(new QTimer(this)), m_testPending(false)
 {
@@ -65,7 +60,7 @@ void HeadlessRunner::onInvoked(const InvokeRequest &request)
 {
     if (request.data() == "test") { // the button on the Settings page
         notify(tr("WeatherBerry test"), tr("Notifications for weather warnings work."));
-        if (popupWanted() && !m_testPending) {
+        if (watchPopup() && !m_testPending) {
             m_testPending = true;
             QTimer::singleShot(kTestDelay * 1000, this, SLOT(showTestPopup()));
         }
@@ -94,19 +89,18 @@ void HeadlessRunner::run()
     check();
 }
 
-WarningResult HeadlessRunner::work(const QSettings *app, QSettings *state, const volatile int *cancel)
+WarningResult HeadlessRunner::work(QSettings *state, const volatile int *cancel)
 {
-    return checkWarnings(*app, state, cancel);
+    return checkWarnings(state, cancel);
 }
 
 void HeadlessRunner::check()
 {
     m_cancel = 0;
-    m_app.sync(); // the place may have changed during a pause
     m_state.setValue("memory", memoryLimitText()); // the app writes it in its log
     m_state.setValue("lastWake", QDateTime::currentDateTime().toString(Qt::ISODate));
     m_state.sync();
-    m_watcher.setFuture(QtConcurrent::run(&HeadlessRunner::work, &m_app, &m_state, &m_cancel));
+    m_watcher.setFuture(QtConcurrent::run(&HeadlessRunner::work, &m_state, &m_cancel));
 }
 
 // True if the phone had stopped this program since the last look.
@@ -146,7 +140,7 @@ void HeadlessRunner::onDone()
     const WarningResult result = m_watcher.result();
     if (!result.title.isEmpty())
         notify(result.title, result.body);
-    if (!result.severe.isEmpty() && popupWanted())
+    if (!result.severe.isEmpty() && watchPopup())
         showPopup(result.title, result.severe + "\n" + tr("Source: HungaroMet"));
     const bool again = m_restart && (result.failed || result.summary.isEmpty());
     m_restart = false;
