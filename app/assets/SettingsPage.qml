@@ -2,6 +2,14 @@
 import bb.cascades 1.4
 
 Page {
+    id: settingsPage
+    property variant navPane // set by main.qml
+    attachedObjects: [
+        ComponentDefinition {
+            id: logPageDefinition
+            source: "asset:///LogPage.qml"
+        }
+    ]
     onCreationCompleted: _background.reload()
     titleBar: TitleBar {
         title: qsTr("Settings")
@@ -124,6 +132,15 @@ Page {
                 multiline: true
                 visible: _background.popup
                 textStyle.base: SystemDefaults.TextStyles.SmallText
+            }
+            Header {
+                topMargin: ui.du(3)
+                title: qsTr("Problem report")
+            }
+            Button {
+                text: qsTr("Open the log")
+                horizontalAlignment: HorizontalAlignment.Fill
+                onClicked: settingsPage.navPane.push(logPageDefinition.createObject())
             }
         }
     }

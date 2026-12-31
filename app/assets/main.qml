@@ -72,10 +72,6 @@ TabbedPane {
         ComponentDefinition {
             id: aboutPageDefinition
             source: "asset:///AboutPage.qml"
-        },
-        ComponentDefinition {
-            id: logPageDefinition
-            source: "asset:///LogPage.qml"
         }
     ]
 
@@ -86,14 +82,12 @@ TabbedPane {
             onTriggered: app.push(aboutPageDefinition.createObject())
         }
         settingsAction: SettingsActionItem {
-            onTriggered: app.push(settingsPageDefinition.createObject())
-        }
-        actions: [
-            ActionItem {
-                title: qsTr("Log")
-                onTriggered: app.push(logPageDefinition.createObject())
+            onTriggered: {
+                var settings = settingsPageDefinition.createObject();
+                settings.navPane = app.activeTab.content;
+                app.push(settings);
             }
-        ]
+        }
     }
 
     Tab {
@@ -115,9 +109,24 @@ TabbedPane {
                     Shortcut { key: "r"; onTriggered: _weather.refresh() }
                 ]
                 actions: [
+                    // The same list on both tabs. Settings, the log and About are in the app menu
+                    // (swipe down from the top), nothing is in both.
                     ActionItem {
-                        title: qsTr("Add place")
-                        imageSource: "asset:///images/ic_add.png"
+                        title: qsTr("7-day forecast")
+                        imageSource: "asset:///images/ic_days.png"
+                        ActionBar.placement: ActionBarPlacement.InOverflow
+                        enabled: _weather.hasPlace
+                        onTriggered: app.push(dailyPageDefinition.createObject())
+                    },
+                    ActionItem {
+                        title: qsTr("Weather warnings")
+                        imageSource: "asset:///images/ic_warning.png"
+                        ActionBar.placement: ActionBarPlacement.InOverflow
+                        onTriggered: app.push(alertsPageDefinition.createObject())
+                    },
+                    ActionItem {
+                        title: qsTr("Places")
+                        imageSource: "asset:///images/ic_place.png"
                         ActionBar.placement: ActionBarPlacement.InOverflow
                         onTriggered: app.push(placesPageDefinition.createObject())
                     },
@@ -138,30 +147,6 @@ TabbedPane {
                         ActionBar.placement: ActionBarPlacement.InOverflow
                         enabled: _weather.hasPlace && !_weather.busy
                         onTriggered: _weather.refresh()
-                    },
-                    ActionItem {
-                        title: qsTr("7-day forecast")
-                        imageSource: "asset:///images/ic_days.png"
-                        ActionBar.placement: ActionBarPlacement.InOverflow
-                        enabled: _weather.hasPlace
-                        onTriggered: app.push(dailyPageDefinition.createObject())
-                    },
-                    ActionItem {
-                        title: qsTr("Weather warnings")
-                        ActionBar.placement: ActionBarPlacement.InOverflow
-                        onTriggered: app.push(alertsPageDefinition.createObject())
-                    },
-                    ActionItem {
-                        title: qsTr("Manage places")
-                        imageSource: "asset:///images/ic_place.png"
-                        ActionBar.placement: ActionBarPlacement.InOverflow
-                        onTriggered: app.push(placesPageDefinition.createObject())
-                    },
-                    ActionItem {
-                        title: qsTr("Settings")
-                        imageSource: "asset:///images/ic_settings.png"
-                        ActionBar.placement: ActionBarPlacement.InOverflow
-                        onTriggered: app.push(settingsPageDefinition.createObject())
                     }
                 ]
                 Container {
@@ -407,9 +392,24 @@ TabbedPane {
                     Shortcut { key: "r"; onTriggered: _weather.refresh() }
                 ]
                 actions: [
+                    // The same list on both tabs. Settings, the log and About are in the app menu
+                    // (swipe down from the top), nothing is in both.
                     ActionItem {
-                        title: qsTr("Add place")
-                        imageSource: "asset:///images/ic_add.png"
+                        title: qsTr("7-day forecast")
+                        imageSource: "asset:///images/ic_days.png"
+                        ActionBar.placement: ActionBarPlacement.InOverflow
+                        enabled: _weather.hasPlace
+                        onTriggered: app.push(dailyPageDefinition.createObject())
+                    },
+                    ActionItem {
+                        title: qsTr("Weather warnings")
+                        imageSource: "asset:///images/ic_warning.png"
+                        ActionBar.placement: ActionBarPlacement.InOverflow
+                        onTriggered: app.push(alertsPageDefinition.createObject())
+                    },
+                    ActionItem {
+                        title: qsTr("Places")
+                        imageSource: "asset:///images/ic_place.png"
                         ActionBar.placement: ActionBarPlacement.InOverflow
                         onTriggered: app.push(placesPageDefinition.createObject())
                     },
@@ -430,25 +430,6 @@ TabbedPane {
                         ActionBar.placement: ActionBarPlacement.InOverflow
                         enabled: _weather.hasPlace && !_weather.busy
                         onTriggered: _weather.refresh()
-                    },
-                    ActionItem {
-                        title: qsTr("7-day forecast")
-                        imageSource: "asset:///images/ic_days.png"
-                        ActionBar.placement: ActionBarPlacement.InOverflow
-                        enabled: _weather.hasPlace
-                        onTriggered: app.push(dailyPageDefinition.createObject())
-                    },
-                    ActionItem {
-                        title: qsTr("Manage places")
-                        imageSource: "asset:///images/ic_place.png"
-                        ActionBar.placement: ActionBarPlacement.InOverflow
-                        onTriggered: app.push(placesPageDefinition.createObject())
-                    },
-                    ActionItem {
-                        title: qsTr("Settings")
-                        imageSource: "asset:///images/ic_settings.png"
-                        ActionBar.placement: ActionBarPlacement.InOverflow
-                        onTriggered: app.push(settingsPageDefinition.createObject())
                     }
                 ]
                 Container {
