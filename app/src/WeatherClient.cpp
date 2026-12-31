@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "WeatherClient.h"
+#include "WatchList.h"
 
 #include <QRegExp>
 #include <QCoreApplication>
@@ -124,6 +125,8 @@ WeatherClient::WeatherClient(QObject *parent)
     // Last time My location had no position and the next place was shown instead: try again.
     if (m_settings.value("gpsFallback").toBool() && isGps(0))
         m_currentPlace = 0;
+
+    handOverPlaces();
 
     // Show the last forecast at once (also offline), then refresh.
     const QByteArray cached = m_settings.value("cache/json").toByteArray();
@@ -279,6 +282,19 @@ void WeatherClient::savePlaces()
     m_settings.setValue("places", m_places);
     m_settings.setValue("currentPlace", m_currentPlace);
     m_settings.sync();
+    handOverPlaces();
+}
+
+// Reads the file back like the background program does, so that the log shows what that will see.
+void WeatherClient::handOverPlaces()
+{
+    saveWatchList(m_places, m_currentPlace);
+    const WatchedPlace place = watchedPlace();
+    const QString line = place.district ? tr("background check watches: %1").arg(place.name)
+                                        : tr("background check watches nothing: %1").arg(place.why);
+    if (line != m_watchLine)
+        log(line);
+    m_watchLine = line;
 }
 
 void WeatherClient::addSearchResult(int index)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "BackgroundTimer.h"
+#include "WatchList.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -22,6 +23,7 @@ static const char *kTarget = "com.github.akosjuhaszme.weatherberry.headless"; //
 BackgroundTimer::BackgroundTimer(QObject *parent)
     : QObject(parent), m_invoke(new InvokeManager(this)), m_running(false), m_attempt(0), m_again(false)
 {
+    saveWatchPopup(popup()); // may date from before the switch was handed over
 }
 
 int BackgroundTimer::minutes() const
@@ -41,7 +43,7 @@ void BackgroundTimer::setMinutes(int minutes)
 
 bool BackgroundTimer::popup() const
 {
-    return m_settings.value("alerts/popup", true).toBool(); // read by HeadlessRunner too
+    return m_settings.value("alerts/popup", true).toBool();
 }
 
 void BackgroundTimer::setPopup(bool on)
@@ -50,6 +52,7 @@ void BackgroundTimer::setPopup(bool on)
         return;
     m_settings.setValue("alerts/popup", on);
     m_settings.sync();
+    saveWatchPopup(on);
     emit popupChanged();
 }
 

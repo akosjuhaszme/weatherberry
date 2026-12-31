@@ -112,6 +112,7 @@ private:
 
     void setStatus(const QString &s);
     void savePlaces();
+    void handOverPlaces(); // to the background program
     bool parseForecast(const QByteArray &json, QString *error);
     bool isGps(int index) const;
     void startForecast();
@@ -126,6 +127,7 @@ private:
     void clearForecast();
 
     QSettings m_settings;
+    QString m_watchLine; // last logged
     QVariantList m_places;          // { name, detail, lat, lon }
     int m_currentPlace;
     QVariantList m_results;         // { name, detail, lat, lon }

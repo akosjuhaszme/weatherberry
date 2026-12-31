@@ -22,7 +22,7 @@ add_library(mbedtls_bundled STATIC ${MBEDTLS_SOURCES})
 target_include_directories(mbedtls_bundled PUBLIC "${MBEDTLS_DIR}/include" PRIVATE "${MBEDTLS_DIR}/library")
 
 # Shared by the app and its background program.
-add_library(warningcore STATIC src/HungaroMet.cpp src/AlertParser.cpp src/TlsHttp.cpp)
+add_library(warningcore STATIC src/WatchList.cpp src/HungaroMet.cpp src/AlertParser.cpp src/TlsHttp.cpp)
 target_include_directories(warningcore PUBLIC src)
 target_link_libraries(warningcore PUBLIC mbedtls_bundled)
 

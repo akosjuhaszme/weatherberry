@@ -16,10 +16,10 @@ struct WarningResult {
     WarningResult() : failed(false) {}
 };
 
-// app: the app's settings (read only). state: what was notified before and the names of the
+// The place comes from WatchList. state: what was notified before and the names of the
 // files already read; the caller syncs it after showing the notification.
 // *cancel: set to 1 to stop after the current file; state is then left as it was, so that
 // the next check finds the same warnings again.
-WarningResult checkWarnings(const QSettings &app, QSettings *state, const volatile int *cancel = 0);
+WarningResult checkWarnings(QSettings *state, const volatile int *cancel = 0);
 
 #endif
