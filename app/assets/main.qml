@@ -79,7 +79,11 @@ TabbedPane {
     Menu.definition: MenuDefinition {
         helpAction: HelpActionItem {
             title: qsTr("About")
-            onTriggered: app.push(aboutPageDefinition.createObject())
+            onTriggered: {
+                var about = aboutPageDefinition.createObject();
+                about.navPane = app;
+                app.push(about);
+            }
         }
         settingsAction: SettingsActionItem {
             onTriggered: {

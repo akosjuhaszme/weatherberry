@@ -215,6 +215,7 @@ WeatherClient::Job *WeatherClient::startJob(const QString &host, const QString &
     // The log is made to be sent to others: no coordinates in it.
     QString shown = path;
     shown.replace(QRegExp("(latitude|longitude)=[-0-9.]+"), "\\1=...");
+    shown.replace(QRegExp("name=[^&]*"), "name=..."); // what was searched for
     log(QString("GET %1%2").arg(host, shown.left(160)));
     watcher->setFuture(QtConcurrent::run(&WeatherClient::runJob, job));
     emit busyChanged();
@@ -290,7 +291,7 @@ void WeatherClient::handOverPlaces()
 {
     saveWatchList(m_places, m_currentPlace);
     const WatchedPlace place = watchedPlace();
-    const QString line = place.district ? tr("background check watches: %1").arg(place.name)
+    const QString line = place.district ? tr("background check watches: \"%1\"").arg(place.name)
                                         : tr("background check watches nothing: %1").arg(place.why);
     if (line != m_watchLine)
         log(line);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "AlertClient.h"
+#include "Feedback.h"
 #include "BackgroundTimer.h"
 #include "WeatherClient.h"
 #include "TlsHttp.h"
@@ -32,8 +33,10 @@ Q_DECL_EXPORT int main(int argc, char **argv)
                      &alerts, SLOT(setPlace(double, double, QString, QString)));
     QObject::connect(&weather, SIGNAL(placeUnknown()), &alerts, SLOT(clearPlace()));
     weather.announcePlace(); // the place was chosen before the connection existed
+    Feedback feedback("akosjuhaszme+bb@gmail.com", "https://github.com/akosjuhaszme/weatherberry/issues/new/choose");
     QmlDocument *qml = QmlDocument::create("asset:///main.qml").parent(&app);
     qml->setContextProperty("_weather", &weather);
+    qml->setContextProperty("_feedback", &feedback);
     qml->setContextProperty("_alerts", &alerts);
     qml->setContextProperty("_background", &background);
     AbstractPane *root = qml->createRootObject<AbstractPane>();
