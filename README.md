@@ -8,7 +8,7 @@ Native BlackBerry 10 (Cascades) weather app. Small and keyless: forecasts come f
   <img src="docs/screenshots/7-days.png" width="270" alt="7-day forecast">
 </p>
 
-Status: **0.6.5 alpha**
+Status: **0.7.0 alpha**
 - Search a city or town and save several places; tap one to show it, hold to remove.
 - Current conditions (temperature, feels like, wind, humidity, precipitation), the next 24 hours and 7 days.
 - The last forecast is shown at once on start (also offline) and refreshed every 30 minutes while the app runs.
@@ -30,3 +30,7 @@ Requires a rooted BlackBerry 10 phone with Development Mode to sideload the unsi
 Third-party: Mbed TLS (Apache-2.0, license bundled in the .bar), Mozilla CA root list (MPL-2.0). Warnings: Database: Meteorological Database, HungaroMet Nonprofit Zrt. ([terms](https://odp.met.hu/ODP_General_Term_of_Use.pdf)); EUMETNET – MeteoAlarm ([terms](https://www.meteoalarm.org/en/live/page/terms-and-conditions), equivalent to CC BY 4.0 with extra requirements). Town and district coordinates: GeoNames (CC BY 4.0). Weather icons are drawn for this project.
 
 License: MIT.
+
+## Feedback
+
+Swipe down from the top > *About* > *Send feedback* opens the phone's mail composer with the app and phone version filled in. The app's log goes in only if you tick it, with names and links hidden, and nothing is sent until you press Send. You can also use the [form on GitHub](https://github.com/akosjuhaszme/weatherberry/issues/new/choose).

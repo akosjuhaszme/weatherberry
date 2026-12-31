@@ -26,10 +26,10 @@ add_library(warningcore STATIC src/WatchList.cpp src/HungaroMet.cpp src/AlertPar
 target_include_directories(warningcore PUBLIC src)
 target_link_libraries(warningcore PUBLIC mbedtls_bundled)
 
-qt4_wrap_cpp(MOC_SOURCES src/WeatherClient.h src/AlertClient.h src/BackgroundTimer.h)
-add_executable(weatherberry src/main.cpp src/WeatherClient.cpp src/AlertClient.cpp src/BackgroundTimer.cpp src/MeteoAlarm.cpp ${MOC_SOURCES})
+qt4_wrap_cpp(MOC_SOURCES src/WeatherClient.h src/AlertClient.h src/Feedback.h src/BackgroundTimer.h)
+add_executable(weatherberry src/main.cpp src/WeatherClient.cpp src/AlertClient.cpp src/Feedback.cpp src/LogScrub.cpp src/BackgroundTimer.cpp src/MeteoAlarm.cpp ${MOC_SOURCES})
 target_link_libraries(weatherberry PRIVATE warningcore
-    bbcascades bbsystem bbdata bb QtDeclarative QtScript QtSvg QtSql QtXmlPatterns QtGui QtNetwork QtLocationSubset wifi z socket QtCore)
+    bbcascades bbdevice bbplatform bbsystem bbdata bb QtDeclarative QtScript QtSvg QtSql QtXmlPatterns QtGui QtNetwork QtLocationSubset wifi z socket QtCore)
 
 qt4_wrap_cpp(HEADLESS_MOC src/HeadlessRunner.h)
 add_executable(weatherberry-headless src/headless.cpp src/HeadlessRunner.cpp src/WarningCheck.cpp src/AlertNotify.cpp ${HEADLESS_MOC})
