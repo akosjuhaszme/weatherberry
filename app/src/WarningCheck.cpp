@@ -12,20 +12,32 @@
 static std::string toStd(const QString &s) { return std::string(s.toUtf8().constData()); }
 static QString fromStd(const std::string &s) { return QString::fromUtf8(s.data(), int(s.size())); }
 
+// The place to watch: the one on the screen, else the first saved one in Hungary. The one on the
+// screen can be "My location" without a position (the phone found none), or be abroad.
+static bool findPlace(const QSettings &app, QString *name, int *district, int *county)
+{
+    QVariantList places = app.value("places").toList();
+    const int current = app.value("currentPlace", 0).toInt();
+    if (current > 0 && current < places.size())
+        places.prepend(places.at(current));
+    for (int i = 0; i < places.size(); ++i) {
+        const QVariantMap p = places.at(i).toMap();
+        if (p.contains("lat") && hungarianArea(p.value("lat").toDouble(), p.value("lon").toDouble(),
+                                               p.value("tz").toString(), district, county)) {
+            *name = p.value("name").toString();
+            return true;
+        }
+    }
+    return false;
+}
+
 WarningResult checkWarnings(const QSettings &app, QSettings *state, const volatile int *cancel)
 {
     WarningResult result;
-    const QVariantList places = app.value("places").toList();
-    const int index = app.value("currentPlace", places.isEmpty() ? -1 : 0).toInt();
-    const QVariantMap place = index >= 0 && index < places.size() ? places.at(index).toMap() : QVariantMap();
-    if (!place.contains("lat")) {
-        result.summary = QObject::tr("no place is chosen");
-        return result;
-    }
+    QString place;
     int district = 0, county = 0;
-    if (!hungarianArea(place.value("lat").toDouble(), place.value("lon").toDouble(), place.value("tz").toString(),
-                       &district, &county)) {
-        result.summary = QObject::tr("the chosen place is not in Hungary");
+    if (!findPlace(app, &place, &district, &county)) {
+        result.summary = QObject::tr("no saved place in Hungary, nothing was checked");
         return result;
     }
 
@@ -109,5 +121,6 @@ WarningResult checkWarnings(const QSettings &app, QSettings *state, const volati
         result.summary = QObject::tr("%1 of 3 files read, %2").arg(files).arg(errors.first());
     else
         result.summary = lines.isEmpty() ? QObject::tr("no new warning") : QObject::tr("notified: %1").arg(lines.join("; "));
+    result.summary = place + ": " + result.summary;
     return result;
 }

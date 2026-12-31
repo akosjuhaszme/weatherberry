@@ -90,7 +90,7 @@ Page {
                 }
             }
             Label {
-                text: qsTr("New HungaroMet warnings for the chosen place appear in the Hub, also while the app is closed. Places outside Hungary are only checked while the app is open. Checks can be late: do not rely on them alone for your safety.")
+                text: qsTr("New HungaroMet warnings for the chosen place appear in the Hub, also while the app is closed. If it has no position or is abroad, your first saved place in Hungary is watched. Places outside Hungary are only checked while the app is open. Checks can be late: do not rely on them alone for your safety.")
                 multiline: true
                 textStyle.base: SystemDefaults.TextStyles.SmallText
             }

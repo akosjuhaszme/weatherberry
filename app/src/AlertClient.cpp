@@ -344,16 +344,10 @@ void AlertClient::evaluate()
     m_sections << t;
     if (!haveText || m_lastOk[Text].secsTo(clock) >= kStaleMinutes * 60)
         failed = failed || !m_job;
-    // "... is not expected" or "... has a low probability"
-    const bool quietText = m_text.contains(QString::fromUtf8("Kritériumokat elérő veszélyes időjárási jelenség nem "))
-        || m_text.contains(QString::fromUtf8("Kritériumokat elérő veszélyes időjárási jelenség valószínűsége alacsony"));
-
+    // The national outlook alone gives no bar: it is about other counties. It is on the warnings page.
     if (unreadable) {
         m_level = qMax(m_level, 0);
         bar << tr("HungaroMet has a warning this app cannot read. Tap for the text.");
-    } else if (bar.isEmpty() && haveText && !quietText) {
-        m_level = 0;
-        bar << tr("HungaroMet expects dangerous weather somewhere in Hungary. Tap for the text.");
     }
     if (failed) {
         m_level = qMax(m_level, 0);
